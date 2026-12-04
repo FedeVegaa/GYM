@@ -18,11 +18,11 @@ Abre `http://127.0.0.1:4173`. El servidor incluido usa solo módulos integrados 
 2. Abre su URL en Safari.
 3. Toca Compartir y luego **Añadir a pantalla de inicio**.
 
-Tras la primera carga, el HTML, estilos, código e iconos se guardan en caché y la app puede abrirse sin conexión. Los datos quedan en el almacenamiento de Safari de ese dispositivo y no se sincronizan. Usa **Perfil → Generar respaldo** para guardar una copia fuera del navegador.
+Tras la primera carga, el HTML, estilos, código e iconos se guardan en caché y la app puede abrirse sin conexión. Los datos quedan en el almacenamiento de Safari de ese dispositivo y no se sincronizan. Usa **Cuerpo → Datos → Generar respaldo** para guardar una copia fuera del navegador.
 
 ## Funciones conservadas
 
-Rutinas y ejercicios personalizables; entrenamiento guiado con series, descansos y superseries; registro manual y edición de sesiones; peso, medidas y nutrición; estadísticas, mapa muscular, recomendaciones, simuladores; temas claro y oscuro; importación/exportación y copias locales.
+Rutinas y ejercicios personalizables; entrenamiento guiado con series, descansos y superseries; registro manual y edición de sesiones; peso y medidas; estadísticas, mapa muscular, recomendaciones, simuladores; temas claro y oscuro; importación/exportación y copias locales.
 
 ## Límites de iOS
 
