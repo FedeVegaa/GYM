@@ -18,7 +18,11 @@ Abre `http://127.0.0.1:4173`. El servidor incluido usa solo módulos integrados 
 2. Abre su URL en Safari.
 3. Toca Compartir y luego **Añadir a pantalla de inicio**.
 
-Tras la primera carga, el HTML, estilos, código e iconos se guardan en caché y la app puede abrirse sin conexión. Los datos quedan en el almacenamiento de Safari de ese dispositivo y no se sincronizan. Usa **Cuerpo → Datos → Generar respaldo** para guardar una copia fuera del navegador.
+Tras la primera carga, la app prepara en caché la interfaz y las animaciones para abrirse sin conexión. Cuando hay conexión, comprueba si hay una versión nueva al abrirse o volver al primer plano; si la encuentra, se actualiza sola. No hace falta borrar los datos del navegador.
+
+Rutinas, sesiones y medidas quedan en el almacenamiento local de ese dispositivo y no se sincronizan. La app solicita al navegador protección de almacenamiento cuando está instalada en la pantalla de inicio y el navegador ofrece esa función. iOS aún puede borrar datos por acción del usuario o en situaciones excepcionales; usa **Perfil → Tus datos → Generar respaldo** para conservar una copia externa.
+
+Abre siempre el mismo dominio de producción para ver tus datos. Una URL de preview de Vercel es otro origen y tendrá un almacenamiento local separado.
 
 ## Funciones conservadas
 
