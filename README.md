@@ -27,3 +27,9 @@ Rutinas y ejercicios personalizables; entrenamiento guiado con series, descansos
 ## Límites de iOS
 
 La instalación se realiza desde Safari con **Añadir a pantalla de inicio** y requiere una URL HTTPS. iOS puede suspender temporizadores en segundo plano y eliminar datos del sitio por gestión de almacenamiento. Los respaldos no se sincronizan automáticamente con iCloud.
+
+# Animaciones de ejercicios
+
+Forja Lab incorpora `workout-motion` para las demostraciones SVG locales. Sus archivos y avisos de licencia están en `vendor/workout-motion/`. La licencia PolyForm Noncommercial 1.0.0 permite el uso personal no comercial descrito para esta instalación y exige conservar `LICENSE` y `NOTICE` al distribuir copias. No se autoriza automáticamente el uso comercial.
+
+Las fichas muestran una animación específica cuando existe una correspondencia fiel. Para variantes sin una demostración exacta se usa una referencia del patrón muscular, identificada en pantalla; no debe interpretarse como una instrucción técnica exacta.
