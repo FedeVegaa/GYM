@@ -28,8 +28,9 @@ import { upperBodyweightStudies } from "./studies/bodyweight-upper.js";
 import { lowerBodyweightStudies } from "./studies/bodyweight-lower.js";
 import { floorBodyweightStudies } from "./studies/bodyweight-floor.js";
 import { stabilityCoreStudies } from "./studies/core-stability.js";
+import { cardioStudies } from "./studies/cardio.js";
 import { drawStudy, drawCharacter, pathsMarkup } from "./studies/draw.js";
-/** Runtime catalog of 92 H2 motions. */
+/** Runtime catalog of strength and cardio H2 motion studies. */
 export const benchmarkStudies = [benchStudy, squatStudy, overheadStudy];
 export const batchAStudies = [bentOverRowStudy, barbellCurlStudy, frontSquatStudy];
 export const batchBStudies = [lowBarSquatStudy, reverseLungeStudy, gluteBridgeStudy, hipThrustStudy, singleArmDumbbellRowStudy, inclineDumbbellPressStudy, dumbbellShoulderPressStudy, hammerCurlStudy, lateralRaiseStudy, seatedCableRowStudy, latPulldownStudy, tricepsPushdownStudy, dipStudy];
@@ -39,7 +40,7 @@ export const machineStudies = [...lowerMachineStudies, ...upperMachineStudies, .
 export const cableStudies = [...upperCableStudies, ...lowerCableStudies, ...coreCableStudies];
 export const bodyweightStudies = [...upperBodyweightStudies, ...lowerBodyweightStudies, ...floorBodyweightStudies];
 export const coreStudies = [...stabilityCoreStudies];
-export const reviewStudies = [...deadliftStudies, ...batchBStudies, ...batchAStudies, ...benchmarkStudies, romanianStudy, pullupStudy, landmineStudy, cleanStudy, powerCleanStudy, boxJumpStudy, depthBoxJumpStudy, lateralBoxJumpStudy, ...expansionStudies, ...machineStudies, ...cableStudies, ...bodyweightStudies, ...coreStudies];
+export const reviewStudies = [...deadliftStudies, ...batchBStudies, ...batchAStudies, ...benchmarkStudies, romanianStudy, pullupStudy, landmineStudy, cleanStudy, powerCleanStudy, boxJumpStudy, depthBoxJumpStudy, lateralBoxJumpStudy, ...expansionStudies, ...machineStudies, ...cableStudies, ...bodyweightStudies, ...coreStudies, ...cardioStudies];
 function find(id) {
     const study = reviewStudies.find(study => study.id === id);
     if (!study)
