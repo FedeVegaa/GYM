@@ -25,6 +25,7 @@
   let confirmRemoveDayId = $state('');
   let draggedDayId = $state('');
   let dropDayId = $state('');
+  let dayOrderPreview = $state(null);
   let dragPoint = $state({ x: 0, y: 0 });
   let dayPressTimer;
   let dayPressActive = $state(false);
@@ -36,6 +37,7 @@
   let pickerSearch = $state(null);
   let focusBeforePicker = null;
   let focusBeforeEditor = null;
+  let detailReturnTarget = null;
   let editorDialog = $state(null);
   const pickerGesture = createSheetGesture(closePicker);
   const editorGesture = createSheetGesture(closeEditor);
@@ -96,6 +98,7 @@
   }
 
   function handleWindowKeydown(event) {
+    if (activeDetail) return;
     handlePickerKeydown(event);
     handleEditorKeydown(event);
   }
@@ -119,6 +122,13 @@
     addedExerciseIds = [];
     showCustomForm = false;
     focusBeforePicker?.focus?.();
+  }
+
+  async function closeDetail() {
+    activeDetail = null;
+    await tick();
+    detailReturnTarget?.focus?.();
+    detailReturnTarget = null;
   }
 
   function handlePickerKeydown(event) {
@@ -234,11 +244,12 @@
 
   function showExerciseDetails(exercise) {
     closeEditor();
+    detailReturnTarget = document.activeElement;
     activeDetail = exercise;
   }
 
-  function previewExercise(source) {
-    closePicker();
+  function previewExercise(source, event) {
+    detailReturnTarget = event?.currentTarget ?? document.activeElement;
     activeDetail = source.equipment === 'cardio'
       ? { exId: `cardio-${source.id}`, name: source.name, eq: 'cardio', type: 'aisl', pat: 'cardio', prim: [], sec: [], cardio: true, activity: source.id }
       : { exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary };
@@ -314,14 +325,19 @@
     save({ ...routine, days });
   }
 
-  function moveDayTo(dayId, targetId) {
-    const from = routine.days.findIndex((day) => day.id === dayId);
-    const to = routine.days.findIndex((day) => day.id === targetId);
+  function reorderDays(days, dayId, targetId) {
+    const from = days.findIndex((day) => day.id === dayId);
+    const to = days.findIndex((day) => day.id === targetId);
     if (from < 0 || to < 0 || from === to) return;
-    const days = [...routine.days];
-    const [moved] = days.splice(from, 1);
-    days.splice(to, 0, moved);
-    save({ ...routine, days });
+    const reordered = [...days];
+    const [moved] = reordered.splice(from, 1);
+    reordered.splice(to, 0, moved);
+    return reordered;
+  }
+
+  function moveDayTo(dayId, targetId) {
+    const days = reorderDays(routine.days, dayId, targetId);
+    if (days) save({ ...routine, days });
   }
 
   function beginDayPress(event, dayId) {
@@ -338,6 +354,7 @@
     dayPressTimer = setTimeout(() => {
       dayPressActive = true;
       draggedDayId = dayId;
+      dayOrderPreview = [...routine.days];
     }, 420);
   }
 
@@ -357,7 +374,10 @@
     event.preventDefault();
     dragPoint = { x: event.clientX, y: event.clientY };
     const targetId = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-day-id]')?.dataset.dayId;
-    if (targetId) dropDayId = targetId;
+    if (targetId && targetId !== draggedDayId && targetId !== dropDayId) {
+      dayOrderPreview = reorderDays(dayOrderPreview ?? routine.days, draggedDayId, targetId) ?? dayOrderPreview;
+      dropDayId = targetId;
+    }
   }
 
   function endDayPress(event) {
@@ -367,10 +387,13 @@
       if (targetId) activeDayId = targetId;
       suppressDayClick = true;
     }
-    if (dayPressActive && draggedDayId && dropDayId && event.type === 'pointerup') {
-      moveDayTo(draggedDayId, dropDayId);
-      suppressDayClick = draggedDayId !== dropDayId;
+    if (dayPressActive && draggedDayId) {
+      if (event.type === 'pointerup' && dayOrderPreview?.some((day, index) => day.id !== routine.days[index]?.id)) {
+        save({ ...routine, days: dayOrderPreview });
+      }
+      suppressDayClick = true;
     }
+    dayOrderPreview = null;
     draggedDayId = '';
     dropDayId = '';
     dayPressActive = false;
@@ -398,7 +421,8 @@
   }
 
   const duration = $derived(estimateWorkoutDuration(activeDay?.ex ?? [], profile));
-  const draggedDay = $derived(routine.days.find((day) => day.id === draggedDayId) ?? null);
+  const visibleDays = $derived(dayOrderPreview ?? routine.days);
+  const draggedDay = $derived(visibleDays.find((day) => day.id === draggedDayId) ?? null);
 </script>
 
 {#if routine.days.length === 0}
@@ -414,7 +438,7 @@
   {#if mode === 'app'}<button type="button" class="secondary routine-save-version" onclick={() => onSaveVersion(routine)}>Guardar versión de la rutina</button>{/if}
   <p class="day-order-hint" id="day-order-hint">Mantén pulsado un día y deslízalo para cambiar el orden.</p>
   <div class="day-tabs" class:is-reordering={dayPressActive} role="tablist" aria-label="Días de rutina" aria-describedby="day-order-hint">
-    {#each routine.days as day}
+    {#each visibleDays as day (day.id)}
       <div class="day-tab-wrapper" data-day-id={day.id} class:drop-target={dayPressActive && dropDayId === day.id} class:source-day={dayPressActive && draggedDayId === day.id}>
         <button type="button" role="tab" data-day-id={day.id} id={`routine-day-${day.id}`} aria-controls="routine-day-panel" aria-describedby="day-order-hint" aria-selected={day.id === activeDayId} tabindex={day.id === activeDayId ? 0 : -1} class:active-day={day.id === activeDayId} class:day-moving={draggedDayId === day.id && dayPressActive} onkeydown={(event) => handleDayKeydown(event, day.id)} onpointerdown={(event) => beginDayPress(event, day.id)} onpointermove={moveDayPress} onpointerup={endDayPress} onpointercancel={endDayPress} oncontextmenu={(event) => event.preventDefault()} onclick={() => { if (!suppressDayClick) { activeDayId = day.id; routineError = ''; } }}>
           {day.name}<span class="day-grip" aria-hidden="true">⋮⋮</span>
@@ -456,7 +480,7 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-{#if activeDetail}<ExerciseDetailSheet exercise={activeDetail} {sessions} onClose={() => activeDetail = null} />{/if}
+{#if activeDetail}<ExerciseDetailSheet exercise={activeDetail} {sessions} onClose={closeDetail} />{/if}
 
 {#if activeEditor}
   <div class="sheet-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) closeEditor(); }}>
@@ -492,10 +516,10 @@
       {:else}
         <label>Buscar ejercicio<input bind:this={pickerSearch} type="search" bind:value={query} placeholder="Nombre o músculo" /></label>
         <SelectSheet label="Filtrar por músculo" bind:value={selectedMuscle} options={muscleFilterOptions} />
-        <details class="cardio-choices"><summary>Cardio</summary>{#each CARDIO_OPTIONS as option}<div class="picker-row-card"><button type="button" class="picker-row-thumb" aria-label={`Ver información de ${option.name}`} onclick={() => previewExercise({ id: option.id, name: option.name, equipment: 'cardio' })}><MotionThumbnail exercise={{ id: `cardio-${option.id}`, name: option.name, cardio: true }} /></button><button type="button" class="picker-row-action" aria-label={`Añadir ${option.name}; puedes repetir ejercicios de cardio`} onclick={() => addCardio(option)}><span class="picker-copy"><strong>{option.name}</strong><small>Cardio · intervalos editables</small></span><span class:picker-added={exerciseAlreadyAdded(`cardio-${option.id}`)} aria-hidden="true">{exerciseAlreadyAdded(`cardio-${option.id}`) ? '✓' : '+'}</span></button></div>{/each}</details>
+        <details class="cardio-choices"><summary>Cardio</summary>{#each CARDIO_OPTIONS as option}<div class="picker-row-card"><button type="button" class="picker-row-thumb" aria-label={`Ver información de ${option.name}`} onclick={(event) => previewExercise({ id: option.id, name: option.name, equipment: 'cardio' }, event)}><MotionThumbnail exercise={{ id: `cardio-${option.id}`, name: option.name, cardio: true }} /></button><button type="button" class="picker-row-action" aria-label={`Ver información de ${option.name}`} onclick={(event) => previewExercise({ id: option.id, name: option.name, equipment: 'cardio' }, event)}><span class="picker-copy"><strong>{option.name}</strong><small>Cardio · intervalos editables</small></span><span aria-hidden="true">›</span></button><button type="button" class="picker-add-action" aria-label={`${exerciseAlreadyAdded(`cardio-${option.id}`) ? 'Añadir otra vez' : 'Añadir'} ${option.name}`} onclick={() => addCardio(option)}><span class:picker-added={exerciseAlreadyAdded(`cardio-${option.id}`)} aria-hidden="true">{exerciseAlreadyAdded(`cardio-${option.id}`) ? '✓' : '+'}</span></button></div>{/each}</details>
         <div class="exercise-choices" aria-label="Ejercicios de fuerza">
           {#each filteredExercises as exercise}
-            <div class="picker-row-card"><button type="button" class="picker-row-thumb" aria-label={`Ver demostración de ${exercise.name}`} onclick={() => previewExercise(exercise)}><MotionThumbnail {exercise} /></button><button type="button" class="picker-row-action" aria-label={`${exerciseAlreadyAdded(exercise.id) ? 'Añadido a' : 'Añadir a'} ${activeDay?.name ?? 'la rutina'}: ${exercise.name}`} onclick={() => addOrConfirmExercise({ id: exercise.id, name: exercise.name, equipment: exercise.equipment, type: exercise.type, pattern: exercise.pattern, primary: exercise.primary, secondary: exercise.secondary })}><span class="picker-copy"><strong>{exercise.name}</strong><small>{MUSCLE_NAMES[exercise.primary[0]] ?? 'Fuerza'} · {EQUIPMENT_NAMES[exercise.equipment]}</small></span><span class:picker-added={exerciseAlreadyAdded(exercise.id)} aria-hidden="true">{exerciseAlreadyAdded(exercise.id) ? '✓' : '+'}</span></button></div>
+            <div class="picker-row-card"><button type="button" class="picker-row-thumb" aria-label={`Ver demostración de ${exercise.name}`} onclick={(event) => previewExercise(exercise, event)}><MotionThumbnail {exercise} /></button><button type="button" class="picker-row-action" aria-label={`Ver demostración e información de ${exercise.name}`} onclick={(event) => previewExercise(exercise, event)}><span class="picker-copy"><strong>{exercise.name}</strong><small>{MUSCLE_NAMES[exercise.primary[0]] ?? 'Fuerza'} · {EQUIPMENT_NAMES[exercise.equipment]}</small></span><span aria-hidden="true">›</span></button><button type="button" class="picker-add-action" aria-label={`${exerciseAlreadyAdded(exercise.id) ? 'Añadir de nuevo' : 'Añadir'} ${exercise.name}`} onclick={() => addOrConfirmExercise({ id: exercise.id, name: exercise.name, equipment: exercise.equipment, type: exercise.type, pattern: exercise.pattern, primary: exercise.primary, secondary: exercise.secondary })}><span class:picker-added={exerciseAlreadyAdded(exercise.id)} aria-hidden="true">{exerciseAlreadyAdded(exercise.id) ? '✓' : '+'}</span></button></div>
           {:else}<p class="muted">No encontramos ejercicios con ese nombre.</p>{/each}
         </div>
         <details class="custom-exercise-form" bind:open={showCustomForm}><summary>Crear ejercicio personalizado</summary><form onsubmit={createCustomExercise}>

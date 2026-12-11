@@ -129,12 +129,13 @@ h1, .home-next-heading h2, .home-week-heading h2 { font-family: ui-rounded, "SF 
 .day-tab-wrapper { position: relative; flex: none; }
 .day-tab-wrapper.drop-target { z-index: 1; }
 .day-tab-wrapper.source-day { opacity: .22; }
-.day-tabs button { flex: none; min-height: 44px; padding: 0 16px; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; font-weight: 550; touch-action: pan-y; transition: background-color .18s ease, border-color .18s ease, transform .14s ease; }
+.day-tabs button { flex: none; min-height: 44px; padding: 0 16px; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; font-weight: 550; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background-color .18s ease, border-color .18s ease, transform .14s ease; }
 .day-tabs button.active-day { border-color: var(--line); color: inherit; background: color-mix(in srgb, var(--muted) 14%, var(--surface)); }
 .day-tabs button.day-moving { opacity: .25; }
 .day-tab-wrapper.drop-target:not(.source-day) button { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--surface)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 24%, transparent); transform: scale(1.04); }
 .day-drag-overlay { position: fixed; z-index: 100; display: flex; min-height: 50px; align-items: center; gap: 10px; max-width: min(260px, calc(100vw - 32px)); padding: 0 18px; border: 2px solid var(--accent); border-radius: 18px; color: var(--text); background: var(--surface); box-shadow: 0 14px 42px rgba(0, 0, 0, .55), 0 0 0 9999px rgba(0, 0, 0, .28); font-weight: 650; pointer-events: none; transform: translate(-50%, -50%) scale(1.06); backdrop-filter: blur(16px); }
 .day-drag-grip { color: var(--accent); font-size: 14px; letter-spacing: -4px; }
+.day-tabs.is-reordering button { touch-action: none; }
 .day-tabs.is-reordering ~ #routine-day-panel { opacity: .24; filter: brightness(.55); transition: opacity .16s ease, filter .16s ease; }
 .day-tabs .day-grip { margin-left: 8px; color: var(--muted); font-size: 12px; line-height: 12px; letter-spacing: -4px; opacity: .65; }
 .routine-exercise { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; }
@@ -207,9 +208,11 @@ body:has(.sheet-backdrop) { overflow: hidden; }
 .picker-row-card:last-child { border-bottom: 0; }
 .picker-row-thumb { display: grid; width: 48px; min-width: 48px; min-height: 48px; place-items: center; padding: 2px; border-radius: 12px; color: inherit; background: transparent; }
 .picker-row-thumb .motion-thumbnail { width: 44px; height: 44px; }
-.picker-row-action { display: flex; min-width: 0; min-height: 58px; flex: 1; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 0; border-radius: 0; color: inherit; background: transparent; text-align: left; }
-.picker-row-action > span:last-child { display: grid; width: 32px; min-width: 32px; height: 32px; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--accent); font-size: 22px; font-weight: 450; }
-.picker-row-action > span:last-child.picker-added { border-color: color-mix(in srgb, #30a46c 40%, var(--line)); color: #30a46c; background: color-mix(in srgb, #30a46c 12%, var(--surface)); font-size: 17px; font-weight: 700; }
+.picker-row-action { display: flex; min-width: 0; min-height: 58px; flex: 1; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 4px 8px 0; border-radius: 0; color: inherit; background: transparent; text-align: left; }
+.picker-row-action > span:last-child { flex: none; color: var(--muted); font-size: 24px; line-height: 1; }
+.picker-add-action { display: grid; width: 44px; min-width: 44px; min-height: 48px; place-items: center; padding: 0; color: var(--accent); background: transparent; }
+.picker-add-action > span { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line)); border-radius: 50%; color: var(--accent); font-size: 22px; font-weight: 450; }
+.picker-add-action > span.picker-added { border-color: color-mix(in srgb, #30a46c 40%, var(--line)); color: #30a46c; background: color-mix(in srgb, #30a46c 12%, var(--surface)); font-size: 17px; font-weight: 700; }
 .picker-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
 .picker-copy strong { line-height: 1.25; }
 .picker-row-card small { color: var(--muted); font-size: 12px; }
