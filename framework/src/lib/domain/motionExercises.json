@@ -1,0 +1,628 @@
+[
+  {
+    "id": "sumo-deadlift",
+    "name": "Peso muerto sumo",
+    "equipment": "barra",
+    "type": "comp",
+    "pattern": "bis",
+    "primary": [
+      "glutes",
+      "quads"
+    ],
+    "secondary": [
+      "hams",
+      "erec",
+      "trap"
+    ]
+  },
+  {
+    "id": "low-bar-squat",
+    "name": "Sentadilla trasera con barra baja",
+    "equipment": "barra",
+    "type": "comp",
+    "pattern": "rod",
+    "primary": [
+      "quads",
+      "glutes"
+    ],
+    "secondary": [
+      "hams",
+      "erec"
+    ]
+  },
+  {
+    "id": "reverse-lunge",
+    "name": "Zancada hacia atrás",
+    "equipment": "corp",
+    "type": "comp",
+    "pattern": "rod",
+    "primary": [
+      "quads",
+      "glutes"
+    ],
+    "secondary": [
+      "hams"
+    ]
+  },
+  {
+    "id": "glute-bridge",
+    "name": "Puente de glúteos",
+    "equipment": "corp",
+    "type": "comp",
+    "pattern": "ec",
+    "primary": [
+      "glutes"
+    ],
+    "secondary": [
+      "hams"
+    ]
+  },
+  {
+    "id": "hammer-curl",
+    "name": "Curl martillo con mancuernas",
+    "equipment": "manc",
+    "type": "aisl",
+    "pattern": "fc",
+    "primary": [
+      "biceps"
+    ],
+    "secondary": []
+  },
+  {
+    "id": "barbell-curl",
+    "name": "Curl de bíceps con barra",
+    "equipment": "barra",
+    "type": "aisl",
+    "pattern": "fc",
+    "primary": [
+      "biceps"
+    ],
+    "secondary": []
+  },
+  {
+    "id": "front-squat",
+    "name": "Sentadilla frontal con barra",
+    "equipment": "barra",
+    "type": "comp",
+    "pattern": "rod",
+    "primary": [
+      "quads",
+      "glutes"
+    ],
+    "secondary": [
+      "erec",
+      "abs"
+    ]
+  },
+  {
+    "id": "overhead-press",
+    "name": "Press militar con barra",
+    "equipment": "barra",
+    "type": "comp",
+    "pattern": "ev",
+    "primary": [
+      "delt"
+    ],
+    "secondary": [
+      "triceps",
+      "trap"
+    ]
+  },
+  {
+    "id": "landmine-press",
+    "name": "Press landmine alterno",
+    "equipment": "barra",
+    "type": "comp",
+    "pattern": "ev",
+    "primary": [
+      "delt",
+      "pec"
+    ],
+    "secondary": [
+      "triceps",
+      "abs"
+    ]
+  },
+  {
+    "id": "hang-clean",
+    "name": "Cargada colgante",
+    "equipment": "barra",
+    "type": "comp",
+    "pattern": "bis",
+    "primary": [
+      "glutes",
+      "quads",
+      "trap"
+    ],
+    "secondary": [
+      "hams",
+      "delt",
+      "erec"
+    ]
+  },
+  {
+    "id": "power-clean",
+    "name": "Cargada de potencia",
+    "equipment": "barra",
+    "type": "comp",
+    "pattern": "bis",
+    "primary": [
+      "glutes",
+      "quads",
+      "trap"
+    ],
+    "secondary": [
+      "hams",
+      "delt",
+      "erec"
+    ]
+  },
+  {
+    "id": "box-jump",
+    "name": "Salto al cajón",
+    "equipment": "corp",
+    "type": "comp",
+    "pattern": "rod",
+    "primary": [
+      "quads",
+      "glutes"
+    ],
+    "secondary": [
+      "calves",
+      "hams"
+    ]
+  },
+  {
+    "id": "depth-box-jump",
+    "name": "Salto reactivo al cajón",
+    "equipment": "corp",
+    "type": "comp",
+    "pattern": "rod",
+    "primary": [
+      "quads",
+      "glutes"
+    ],
+    "secondary": [
+      "calves",
+      "hams"
+    ]
+  },
+  {
+    "id": "lateral-box-jump",
+    "name": "Salto lateral al cajón",
+    "equipment": "corp",
+    "type": "comp",
+    "pattern": "rod",
+    "primary": [
+      "quads",
+      "glutes"
+    ],
+    "secondary": [
+      "calves",
+      "hams"
+    ]
+  },
+  {
+    "id": "dumbbell-fly",
+    "name": "Aperturas con mancuernas",
+    "equipment": "manc",
+    "type": "aisl",
+    "pattern": "eh",
+    "primary": [
+      "pec"
+    ],
+    "secondary": [
+      "delt"
+    ]
+  },
+  {
+    "id": "dumbbell-pullover",
+    "name": "Pullover con mancuerna",
+    "equipment": "manc",
+    "type": "comp",
+    "pattern": "th",
+    "primary": [
+      "lats",
+      "pec"
+    ],
+    "secondary": [
+      "triceps"
+    ]
+  },
+  {
+    "id": "close-grip-bench-press",
+    "name": "Press de banca con agarre cerrado",
+    "equipment": "barra",
+    "type": "comp",
+    "pattern": "eh",
+    "primary": [
+      "triceps",
+      "pec"
+    ],
+    "secondary": [
+      "delt"
+    ]
+  },
+  {
+    "id": "dumbbell-floor-press",
+    "name": "Press de suelo con mancuernas",
+    "equipment": "manc",
+    "type": "comp",
+    "pattern": "eh",
+    "primary": [
+      "pec"
+    ],
+    "secondary": [
+      "triceps",
+      "delt"
+    ]
+  },
+  {
+    "id": "overhead-dumbbell-triceps-extension",
+    "name": "Extensión de tríceps sobre la cabeza con mancuerna",
+    "equipment": "manc",
+    "type": "aisl",
+    "pattern": "xc",
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [
+      "delt"
+    ]
+  },
+  {
+    "id": "lying-dumbbell-triceps-extension",
+    "name": "Extensión de tríceps tumbado con mancuernas",
+    "equipment": "manc",
+    "type": "aisl",
+    "pattern": "xc",
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [
+      "pec"
+    ]
+  },
+  {
+    "id": "concentration-curl",
+    "name": "Curl de concentración",
+    "equipment": "manc",
+    "type": "aisl",
+    "pattern": "fc",
+    "primary": [
+      "biceps"
+    ],
+    "secondary": []
+  },
+  {
+    "id": "incline-dumbbell-curl",
+    "name": "Curl inclinado con mancuernas",
+    "equipment": "manc",
+    "type": "aisl",
+    "pattern": "fc",
+    "primary": [
+      "biceps"
+    ],
+    "secondary": []
+  },
+  {
+    "id": "bent-over-dumbbell-reverse-fly",
+    "name": "Aperturas posteriores inclinadas con mancuernas",
+    "equipment": "manc",
+    "type": "aisl",
+    "pattern": "hom",
+    "primary": [
+      "delt"
+    ],
+    "secondary": [
+      "trap"
+    ]
+  },
+  {
+    "id": "barbell-upright-row",
+    "name": "Remo al mentón con barra",
+    "equipment": "barra",
+    "type": "comp",
+    "pattern": "hom",
+    "primary": [
+      "delt",
+      "trap"
+    ],
+    "secondary": [
+      "biceps"
+    ]
+  },
+  {
+    "id": "single-leg-romanian-deadlift",
+    "name": "Peso muerto rumano a una pierna",
+    "equipment": "manc",
+    "type": "comp",
+    "pattern": "bis",
+    "primary": [
+      "hams",
+      "glutes"
+    ],
+    "secondary": [
+      "erec"
+    ]
+  },
+  {
+    "id": "step-up",
+    "name": "Subida al cajón",
+    "equipment": "corp",
+    "type": "comp",
+    "pattern": "rod",
+    "primary": [
+      "quads",
+      "glutes"
+    ],
+    "secondary": [
+      "hams",
+      "calves"
+    ]
+  },
+  {
+    "id": "smith-machine-bench-press",
+    "name": "Press de banca en máquina Smith",
+    "equipment": "maquina",
+    "type": "comp",
+    "pattern": "eh",
+    "primary": [
+      "pec"
+    ],
+    "secondary": [
+      "triceps",
+      "delt"
+    ]
+  },
+  {
+    "id": "smith-machine-incline-press",
+    "name": "Press inclinado en máquina Smith",
+    "equipment": "maquina",
+    "type": "comp",
+    "pattern": "eh",
+    "primary": [
+      "pec"
+    ],
+    "secondary": [
+      "triceps",
+      "delt"
+    ]
+  },
+  {
+    "id": "standing-leg-curl-machine",
+    "name": "Curl femoral de pie en máquina",
+    "equipment": "maquina",
+    "type": "aisl",
+    "pattern": "fr",
+    "primary": [
+      "hams"
+    ],
+    "secondary": [
+      "calves"
+    ]
+  },
+  {
+    "id": "machine-calf-raise",
+    "name": "Elevación de gemelos en máquina",
+    "equipment": "maquina",
+    "type": "aisl",
+    "pattern": "fp",
+    "primary": [
+      "calves"
+    ],
+    "secondary": []
+  },
+  {
+    "id": "triceps-extension-machine",
+    "name": "Extensión de tríceps en máquina",
+    "equipment": "maquina",
+    "type": "aisl",
+    "pattern": "xc",
+    "primary": [
+      "triceps"
+    ],
+    "secondary": []
+  },
+  {
+    "id": "assisted-dip",
+    "name": "Fondos asistidos en máquina",
+    "equipment": "maquina",
+    "type": "comp",
+    "pattern": "eh",
+    "primary": [
+      "triceps",
+      "pec"
+    ],
+    "secondary": [
+      "delt"
+    ]
+  },
+  {
+    "id": "low-to-high-cable-fly",
+    "name": "Apertura en polea de abajo hacia arriba",
+    "equipment": "polea",
+    "type": "aisl",
+    "pattern": "eh",
+    "primary": [
+      "pec"
+    ],
+    "secondary": [
+      "delt"
+    ]
+  },
+  {
+    "id": "single-arm-cable-row",
+    "name": "Remo unilateral en polea",
+    "equipment": "polea",
+    "type": "comp",
+    "pattern": "th",
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "biceps",
+      "delt"
+    ]
+  },
+  {
+    "id": "kneeling-single-arm-lat-pulldown",
+    "name": "Jalón unilateral arrodillado en polea",
+    "equipment": "polea",
+    "type": "comp",
+    "pattern": "tv",
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "biceps"
+    ]
+  },
+  {
+    "id": "cable-reverse-fly",
+    "name": "Aperturas posteriores en polea",
+    "equipment": "polea",
+    "type": "aisl",
+    "pattern": "hom",
+    "primary": [
+      "delt"
+    ],
+    "secondary": [
+      "trap"
+    ]
+  },
+  {
+    "id": "standing-cable-chest-press",
+    "name": "Press de pecho de pie en polea",
+    "equipment": "polea",
+    "type": "comp",
+    "pattern": "eh",
+    "primary": [
+      "pec"
+    ],
+    "secondary": [
+      "triceps",
+      "delt"
+    ]
+  },
+  {
+    "id": "cable-pull-through",
+    "name": "Extensión de cadera en polea",
+    "equipment": "polea",
+    "type": "comp",
+    "pattern": "bis",
+    "primary": [
+      "glutes",
+      "hams"
+    ],
+    "secondary": [
+      "erec"
+    ]
+  },
+  {
+    "id": "pallof-press",
+    "name": "Press Pallof en polea",
+    "equipment": "polea",
+    "type": "aisl",
+    "pattern": "core",
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "erec"
+    ]
+  },
+  {
+    "id": "cable-woodchop",
+    "name": "Leñador en polea",
+    "equipment": "polea",
+    "type": "comp",
+    "pattern": "core",
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "delt"
+    ]
+  },
+  {
+    "id": "incline-push-up",
+    "name": "Flexiones inclinadas",
+    "equipment": "corp",
+    "type": "comp",
+    "pattern": "eh",
+    "primary": [
+      "pec"
+    ],
+    "secondary": [
+      "triceps",
+      "delt"
+    ]
+  },
+  {
+    "id": "pike-push-up",
+    "name": "Flexiones en pica",
+    "equipment": "corp",
+    "type": "comp",
+    "pattern": "ev",
+    "primary": [
+      "delt"
+    ],
+    "secondary": [
+      "triceps",
+      "pec"
+    ]
+  },
+  {
+    "id": "bodyweight-squat",
+    "name": "Sentadilla con peso corporal",
+    "equipment": "corp",
+    "type": "comp",
+    "pattern": "rod",
+    "primary": [
+      "quads",
+      "glutes"
+    ],
+    "secondary": [
+      "hams"
+    ]
+  },
+  {
+    "id": "bird-dog",
+    "name": "Bird dog",
+    "equipment": "corp",
+    "type": "aisl",
+    "pattern": "core",
+    "primary": [
+      "erec",
+      "abs"
+    ],
+    "secondary": [
+      "glutes"
+    ]
+  },
+  {
+    "id": "hollow-body-hold",
+    "name": "Isométrico hollow body",
+    "equipment": "corp",
+    "type": "aisl",
+    "pattern": "core",
+    "primary": [
+      "abs"
+    ],
+    "secondary": []
+  },
+  {
+    "id": "dead-bug",
+    "name": "Dead bug",
+    "equipment": "corp",
+    "type": "aisl",
+    "pattern": "core",
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "erec"
+    ]
+  }
+]

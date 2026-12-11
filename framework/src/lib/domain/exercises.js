@@ -1,6 +1,7 @@
 import catalog from './exercises.json';
+import motionCatalog from './motionExercises.json';
 
-export const EXERCISES = catalog;
+export const EXERCISES = [...catalog, ...motionCatalog];
 export const CARDIO_OPTIONS = [
   { id: 'cinta', name: 'Cinta de correr' },
   { id: 'escaladora', name: 'Escaladora (StairMaster)' },

@@ -15,6 +15,22 @@ const MOTION_IDS = {
   deadlift: 'conventional-deadlift', legcurl_ly: 'prone-leg-curl', hipthrust: 'hip-thrust', backext: 'back-extension',
   abduct: 'hip-abduction-machine', adduct: 'hip-adduction-machine', calf_st: 'standing-calf-raise',
   calf_se: 'seated-calf-raise', calf_bw: 'standing-calf-raise', plank: 'forearm-plank',
+  'sumo-deadlift': 'sumo-deadlift', 'low-bar-squat': 'low-bar-squat', 'reverse-lunge': 'reverse-lunge',
+  'glute-bridge': 'glute-bridge', 'hammer-curl': 'hammer-curl', 'barbell-curl': 'barbell-curl',
+  'front-squat': 'front-squat', 'overhead-press': 'overhead-press', 'landmine-press': 'landmine-press',
+  'hang-clean': 'hang-clean', 'power-clean': 'power-clean', 'box-jump': 'box-jump',
+  'depth-box-jump': 'depth-box-jump', 'lateral-box-jump': 'lateral-box-jump', 'dumbbell-fly': 'dumbbell-fly',
+  'dumbbell-pullover': 'dumbbell-pullover', 'close-grip-bench-press': 'close-grip-bench-press', 'dumbbell-floor-press': 'dumbbell-floor-press',
+  'overhead-dumbbell-triceps-extension': 'overhead-dumbbell-triceps-extension', 'lying-dumbbell-triceps-extension': 'lying-dumbbell-triceps-extension',
+  'concentration-curl': 'concentration-curl', 'incline-dumbbell-curl': 'incline-dumbbell-curl', 'bent-over-dumbbell-reverse-fly': 'bent-over-dumbbell-reverse-fly',
+  'barbell-upright-row': 'barbell-upright-row', 'single-leg-romanian-deadlift': 'single-leg-romanian-deadlift', 'step-up': 'step-up',
+  'smith-machine-bench-press': 'smith-machine-bench-press', 'smith-machine-incline-press': 'smith-machine-incline-press',
+  'standing-leg-curl-machine': 'standing-leg-curl-machine', 'machine-calf-raise': 'machine-calf-raise', 'triceps-extension-machine': 'triceps-extension-machine',
+  'assisted-dip': 'assisted-dip', 'low-to-high-cable-fly': 'low-to-high-cable-fly', 'single-arm-cable-row': 'single-arm-cable-row',
+  'kneeling-single-arm-lat-pulldown': 'kneeling-single-arm-lat-pulldown', 'cable-reverse-fly': 'cable-reverse-fly', 'standing-cable-chest-press': 'standing-cable-chest-press',
+  'cable-pull-through': 'cable-pull-through', 'pallof-press': 'pallof-press', 'cable-woodchop': 'cable-woodchop',
+  'incline-push-up': 'incline-push-up', 'pike-push-up': 'pike-push-up', 'bodyweight-squat': 'bodyweight-squat',
+  'bird-dog': 'bird-dog', 'hollow-body-hold': 'hollow-body-hold', 'dead-bug': 'dead-bug',
 };
 
 const APPROXIMATE = new Set(['lunge', 'calf_bw', 'chest_m', 'pushup', 'pullover', 'curl_m', 'kickback', 'hack', 'legcurl', 'glute_m', 'cable_abd', 'coper', 'crunch_c', 'crunch_m', 'legraise']);
