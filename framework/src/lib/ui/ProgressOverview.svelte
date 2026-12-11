@@ -4,6 +4,7 @@
   import MuscleAnalysis from './MuscleAnalysis.svelte';
   import ActivityOverview from './ActivityOverview.svelte';
   import ExerciseDetailSheet from './ExerciseDetailSheet.svelte';
+  import MotionThumbnail from './MotionThumbnail.svelte';
   import SelectSheet from './SelectSheet.svelte';
 
   let { state: appState, section = 'resumen', onEditSession, onDeleteSession, onRestoreRoutine, onDeleteRoutineVersion, onNavigate } = $props();
@@ -179,7 +180,7 @@
       <details class="history-entry">
         <summary><span><strong>{session.dayName || 'Sesión libre'}</strong><small>{session.date} · {(session.items ?? []).length} ejercicios</small></span></summary>
         <div class="history-detail">
-          {#each session.items ?? [] as item}<p><strong>{item.name}</strong><span>{item.cardio ? `${(item.log ?? []).reduce((sum, set) => sum + Number(set.minutes || 0), 0)} min` : `${(item.log ?? []).length} series · ${(item.log ?? []).reduce((sum, set) => sum + Number(set.r || 0), 0)} repeticiones`}</span></p>{/each}
+          {#each session.items ?? [] as item}<div class="history-exercise"><button type="button" class="exercise-thumb-button" aria-label={`Ver demostración de ${item.name}`} onclick={() => activeExercise = item}><MotionThumbnail exercise={item} /></button><div class="history-exercise-copy"><strong>{item.name}</strong><span>{item.cardio ? `${(item.log ?? []).reduce((sum, set) => sum + Number(set.minutes || 0), 0)} min` : `${(item.log ?? []).length} series · ${(item.log ?? []).reduce((sum, set) => sum + Number(set.r || 0), 0)} repeticiones`}</span></div><button type="button" class="history-exercise-open" aria-label={`Abrir detalles de ${item.name}`} onclick={() => activeExercise = item}>›</button></div>{/each}
           <div class="routine-actions"><button type="button" class="text-button" onclick={() => onEditSession(session)}>Editar sesión</button><button type="button" class="remove-link" onclick={() => removeSession(session)}>Eliminar</button></div>
         </div>
       </details>
