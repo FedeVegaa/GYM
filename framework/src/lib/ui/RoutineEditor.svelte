@@ -50,11 +50,20 @@
   const activeEditor = $derived(activeDay?.ex.find((exercise) => exercise.uid === activeEditorUid) ?? null);
   const activeEditorIndex = $derived(activeDay?.ex.findIndex((exercise) => exercise.uid === activeEditorUid) ?? -1);
   const availableExercises = $derived([...EXERCISES, ...custom.map((exercise) => ({ ...exercise, equipment: exercise.eq, pattern: exercise.pat, primary: exercise.prim, secondary: exercise.sec }))]);
+  const muscleFilterOptions = $derived([
+    { value: '', label: 'Todos los músculos', description: `${availableExercises.length} ejercicios` },
+    ...Object.entries(MUSCLE_NAMES).map(([value, label]) => ({
+      value,
+      label,
+      description: `${availableExercises.filter((exercise) => [...(exercise.primary ?? []), ...(exercise.secondary ?? [])].includes(value)).length} ejercicios`,
+    })),
+  ]);
   const filteredExercises = $derived(availableExercises.filter((exercise) => {
-    const muscleText = [...exercise.primary, ...exercise.secondary].map((muscle) => MUSCLE_NAMES[muscle] ?? muscle).join(' ');
+    const muscles = [...(exercise.primary ?? []), ...(exercise.secondary ?? [])];
+    const muscleText = muscles.map((muscle) => MUSCLE_NAMES[muscle] ?? muscle).join(' ');
     const equipmentText = EQUIPMENT_NAMES[exercise.equipment] ?? exercise.equipment;
     const matchesQuery = `${exercise.name} ${exercise.pattern} ${muscleText} ${equipmentText}`.toLocaleLowerCase('es').includes(query.toLocaleLowerCase('es'));
-    return matchesQuery && (!selectedMuscle || [...exercise.primary, ...exercise.secondary].includes(selectedMuscle));
+    return matchesQuery && (!selectedMuscle || muscles.includes(selectedMuscle));
   }));
 
   function uid() { return globalThis.crypto?.randomUUID?.() ?? `fl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`; }
@@ -95,6 +104,7 @@
     focusBeforePicker = document.activeElement;
     replaceUid = replacingUid;
     const targetExercise = routine.days.find((day) => day.id === activeDayId)?.ex.find((exercise) => exercise.uid === replacingUid);
+    query = '';
     selectedMuscle = targetExercise?.prim?.[0] ?? '';
     showPicker = true;
     await tick();
@@ -481,7 +491,7 @@
         <div class="duplicate-warning" role="alert"><strong>Ya está en este día</strong><p>{duplicateMessage}</p><div class="routine-actions"><button type="button" class="secondary" onclick={() => { pending = null; duplicateMessage = ''; }}>Cancelar</button><button type="button" onclick={() => addExercise(pending, true)}>Añadir de todos modos</button></div></div>
       {:else}
         <label>Buscar ejercicio<input bind:this={pickerSearch} type="search" bind:value={query} placeholder="Nombre o músculo" /></label>
-        <SelectSheet label="Filtrar por músculo" bind:value={selectedMuscle} options={[{ value: '', label: 'Todos los músculos' }, ...Object.entries(MUSCLE_NAMES).map(([value, label]) => ({ value, label }))]} />
+        <SelectSheet label="Filtrar por músculo" bind:value={selectedMuscle} options={muscleFilterOptions} />
         <details class="cardio-choices"><summary>Cardio</summary>{#each CARDIO_OPTIONS as option}<div class="picker-row-card"><button type="button" class="picker-row-thumb" aria-label={`Ver información de ${option.name}`} onclick={() => previewExercise({ id: option.id, name: option.name, equipment: 'cardio' })}><MotionThumbnail exercise={{ id: `cardio-${option.id}`, name: option.name, cardio: true }} /></button><button type="button" class="picker-row-action" aria-label={`Añadir ${option.name}; puedes repetir ejercicios de cardio`} onclick={() => addCardio(option)}><span class="picker-copy"><strong>{option.name}</strong><small>Cardio · intervalos editables</small></span><span class:picker-added={exerciseAlreadyAdded(`cardio-${option.id}`)} aria-hidden="true">{exerciseAlreadyAdded(`cardio-${option.id}`) ? '✓' : '+'}</span></button></div>{/each}</details>
         <div class="exercise-choices" aria-label="Ejercicios de fuerza">
           {#each filteredExercises as exercise}
