@@ -1,6 +1,6 @@
 <script>
   import { tick } from 'svelte';
-  import { CARDIO_OPTIONS, EQUIPMENT_NAMES, EXERCISES, MUSCLE_NAMES } from '../domain/exercises.js';
+  import { CARDIO_OPTIONS, EQUIPMENT_NAMES, EXERCISES, loadFlowExercises, MUSCLE_NAMES } from '../domain/exercises.js';
   import { cloneData } from '../domain/schema.js';
   import MotionThumbnail from './MotionThumbnail.svelte';
   import ExerciseDetailSheet from './ExerciseDetailSheet.svelte';
@@ -10,6 +10,8 @@
   let { session, onSave, onCancel, onDraftChange, onDiscard, custom = [], sessions = [] } = $props();
   let draft = $state(null);
   let selectedExercise = $state('');
+  let flowExercises = $state([]);
+  let flowLoadError = $state('');
   let error = $state('');
   let confirmDiscard = $state(false);
   let activeItemUid = $state('');
@@ -35,6 +37,7 @@
 
   const choices = $derived([
     ...EXERCISES.map((exercise) => ({ ...exercise, kind: 'strength' })),
+    ...flowExercises.map((exercise) => ({ ...exercise, kind: 'strength' })),
     ...custom.map((exercise) => ({ ...exercise, equipment: exercise.eq, pattern: exercise.pat, primary: exercise.prim ?? [], secondary: exercise.sec ?? [], kind: 'strength' })),
     ...CARDIO_OPTIONS.map((option) => ({ id: `cardio-${option.id}`, name: option.name, equipment: 'cardio', activity: option.id, kind: 'cardio' })),
   ]);
@@ -45,10 +48,20 @@
     if (!source) return;
     const item = source.kind === 'cardio'
       ? { uid: uid(), exId: source.id, name: source.name, eq: 'cardio', type: 'aisl', pat: 'cardio', prim: [], sec: [], cardio: true, activity: source.activity, sets: 1, reps: 0, weight: '', rest: 0, log: [{ minutes: '', distance: '', intensity: 3, segment: 'Intervalo 1' }] }
-      : { uid: uid(), exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary, sets: 1, reps: 10, weight: '', rest: 60, log: [{ w: '', r: 10 }] };
+      : { uid: uid(), exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary, instructions: source.instructions, instructionLanguage: source.instructionLanguage, source: source.source, flowMotion: source.flowMotion, sets: 1, reps: 10, weight: '', rest: 60, log: [{ w: '', r: 10 }] };
     draft = { ...draft, items: [...draft.items, item] };
     selectedExercise = '';
     onDraftChange(cloneData(draft));
+  }
+
+  async function loadFlowCatalog() {
+    if (flowExercises.length) return;
+    flowLoadError = '';
+    try {
+      flowExercises = await loadFlowExercises();
+    } catch (loadError) {
+      flowLoadError = loadError.message;
+    }
   }
 
   async function openItemEditor(item, trigger) {
@@ -138,10 +151,11 @@
     <div class="session-date-row"><label>Fecha<input type="date" bind:value={draft.date} oninput={() => onDraftChange(cloneData(draft))} /></label><label>Día<input maxlength="80" bind:value={draft.dayName} oninput={() => onDraftChange(cloneData(draft))} /></label></div>
     {#each draft.items as item (item.uid)}
       <article class="routine-exercise session-item">
-        <div class="routine-exercise-title"><button type="button" class="exercise-thumb-button" aria-label={`Ver demostración de ${item.name}`} onclick={() => activeDemo = item}><MotionThumbnail exercise={item} /></button><button type="button" class="exercise-name" aria-label={`Editar registro de ${item.name}`} onclick={(event) => openItemEditor(item, event.currentTarget)}><span class="session-exercise-copy"><strong>{item.name}</strong><small>{item.cardio ? `${item.log.length} intervalos · ${item.log.reduce((sum, interval) => sum + (Number(interval.minutes) || 0), 0)} min` : `${item.log.length} series`}</small><small>{item.cardio ? 'Cardio' : `${MUSCLE_NAMES[item.prim?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[item.eq] ?? item.eq}`}</small></span><span class="session-exercise-chevron" aria-hidden="true">›</span></button><button type="button" class="remove-link session-remove-item" aria-label={`Quitar ${item.name}`} onclick={() => removeItem(item.uid)}>×</button></div>
+        <div class="routine-exercise-title"><button type="button" class="exercise-thumb-button" aria-label={`Ver demostración de ${item.name}`} onclick={() => activeDemo = item}><MotionThumbnail exercise={item} /></button><button type="button" class="exercise-name" aria-label={`Editar registro de ${item.name}`} onclick={(event) => openItemEditor(item, event.currentTarget)}><span class="session-exercise-copy"><strong>{item.name}</strong><small>{item.cardio ? `${item.log.length} intervalos · ${item.log.reduce((sum, interval) => sum + (Number(interval.minutes) || 0), 0)} min` : `${item.log.length} series`}</small><small>{item.cardio ? 'Cardio' : `${MUSCLE_NAMES[item.prim?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[item.eq] ?? item.eq}${item.instructionLanguage === 'en' ? ' · inglés' : ''}`}</small></span><span class="session-exercise-chevron" aria-hidden="true">›</span></button><button type="button" class="remove-link session-remove-item" aria-label={`Quitar ${item.name}`} onclick={() => removeItem(item.uid)}>×</button></div>
       </article>
     {:else}<p class="muted">Sesión vacía. Añade un ejercicio que hayas hecho.</p>{/each}
-    <div class="add-exercise-row"><SelectSheet label="Agregar ejercicio" bind:value={selectedExercise} options={[{ value: '', label: 'Elige un ejercicio' }, ...choices.map((choice) => ({ value: choice.id, label: choice.name, description: choice.kind === 'cardio' ? 'Cardio · intervalos' : `${MUSCLE_NAMES[choice.primary?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[choice.equipment] ?? choice.equipment}` }))]} /><button type="button" class="secondary" onclick={addExercise} disabled={!selectedExercise || draft.items.length >= 10}>Añadir</button></div>
+    <div class="add-exercise-row"><SelectSheet label="Agregar ejercicio" bind:value={selectedExercise} onopen={loadFlowCatalog} options={[{ value: '', label: 'Elige un ejercicio' }, ...choices.map((choice) => ({ value: choice.id, label: choice.name, description: choice.kind === 'cardio' ? 'Cardio · intervalos' : `${MUSCLE_NAMES[choice.primary?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[choice.equipment] ?? choice.equipment}` }))]} /><button type="button" class="secondary" onclick={addExercise} disabled={!selectedExercise || draft.items.length >= 10}>Añadir</button></div>
+    {#if flowLoadError}<p class="form-error" role="alert">{flowLoadError}</p>{/if}
     {#if error}<p class="form-error" role="alert">{error}</p>{/if}
     <div class="routine-actions session-actions"><button type="submit">Guardar sesión</button><button type="button" class="secondary" onclick={() => onCancel(cloneData(draft))}>Guardar borrador y volver</button><button type="button" class="remove-link" onclick={() => confirmDiscard ? onDiscard() : confirmDiscard = true}>{confirmDiscard ? 'Confirmar descarte' : 'Descartar sesión'}</button></div>
   </form>

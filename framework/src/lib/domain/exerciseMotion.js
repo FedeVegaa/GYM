@@ -1,4 +1,4 @@
-const MOTION_IDS = {
+export const MOTION_IDS = {
   chest_m: 'bench-press', pushup: 'knee-push-up', pullover: 'straight-arm-pulldown',
   curl_m: 'cable-biceps-curl', hack: 'smith-machine-squat', legcurl: 'prone-leg-curl',
   glute_m: 'hip-thrust', kickback: 'donkey-kick', cable_abd: 'hip-abduction-machine',

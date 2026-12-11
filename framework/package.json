@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "import-flow-exercises": "node scripts/import-flow-exercises.mjs",
     "sync-motion": "node scripts/copy-motion.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",

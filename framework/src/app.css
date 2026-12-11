@@ -117,6 +117,7 @@ h1, .home-next-heading h2, .home-week-heading h2 { font-family: ui-rounded, "SF 
 .exercise-name small { color: var(--muted); font-size: 12px; font-weight: 450; }
 .motion-thumbnail { display: grid; width: 44px; height: 44px; flex: none; place-items: center; overflow: hidden; border-radius: 11px; background: color-mix(in srgb, var(--muted) 13%, var(--surface)); }
 .motion-thumbnail svg { width: 100%; height: 100%; background: transparent !important; }
+.motion-thumbnail img { width: 100%; height: 100%; object-fit: contain; }
 .motion-placeholder { color: var(--muted); font-size: 19px; }
 .routine-heading label, .day-name { flex: 1; }
 .routine-heading input, .day-name input, .picker-sheet input { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; color: inherit; background: var(--surface); font: inherit; font-size: 16px; }
@@ -204,6 +205,9 @@ body:has(.sheet-backdrop) { overflow: hidden; }
 .cardio-choices { margin: 12px 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; }
 .cardio-choices summary { padding: 0 12px; }
 .exercise-choices { margin-top: 8px; }
+.show-more-exercises { width: 100%; margin: 12px 0 4px; }
+.select-search-label { display: block; margin-top: 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.select-result-count { margin: 8px 0; font-size: 12px; }
 .picker-row-card { display: flex; min-height: 66px; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
 .picker-row-card:last-child { border-bottom: 0; }
 .picker-row-thumb { display: grid; width: 48px; min-width: 48px; min-height: 48px; place-items: center; padding: 2px; border-radius: 12px; color: inherit; background: transparent; }
@@ -227,6 +231,13 @@ body:has(.sheet-backdrop) { overflow: hidden; }
 .exercise-demo svg { display: block; width: 100%; height: auto; max-height: 280px; background: transparent !important; }
 .exercise-demo svg rect[fill="white"], .exercise-demo svg rect[fill="#fff"], .exercise-demo svg rect[fill="#ffffff"] { fill: transparent !important; }
 .exercise-demo svg { height: 100%; min-height: 190px; max-height: 300px; }
+.flow-motion-card { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: color-mix(in srgb, var(--muted) 10%, var(--surface)); }
+.flow-motion-stage { display: grid; min-height: 220px; place-items: center; padding: 12px; }
+.flow-motion-stage img { display: block; width: min(100%, 320px); height: 240px; object-fit: contain; }
+.flow-motion-stage > p { color: var(--muted); }
+.flow-motion-footer { display: flex; min-height: 52px; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.flow-motion-footer button { min-height: 38px; margin: 0; padding: 0 14px; }
+.flow-source-label { color: var(--accent) !important; font-size: 13px; font-weight: 650; }
 .motion-controls { display: flex; justify-content: flex-end; padding: 8px 0; }
 .motion-controls button { min-width: 92px; }
 .demo-unavailable { background: color-mix(in srgb, var(--muted) 10%, var(--surface)); }

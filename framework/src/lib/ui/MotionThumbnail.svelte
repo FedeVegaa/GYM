@@ -5,6 +5,7 @@
   let host = $state(null);
   let svg = $state('');
   const motion = $derived(getMotionInfo(exercise));
+  const flowFrame = $derived(exercise.flowMotion?.frames?.[0] ?? '');
 
   $effect(() => {
     const id = motion.id;
@@ -21,7 +22,7 @@
         if (active) svg = '';
       }
     };
-    if (!id) return () => { active = false; };
+    if (!id || flowFrame) return () => { active = false; };
     if ('IntersectionObserver' in window && host) {
       observer = new IntersectionObserver((entries) => {
         if (entries.some((entry) => entry.isIntersecting)) { observer.disconnect(); load(); }
@@ -32,6 +33,6 @@
   });
 </script>
 
-<span class="motion-thumbnail" class:has-motion={!!motion.id} bind:this={host} aria-hidden="true">
-  {#if svg}{@html svg}{:else}<span class="motion-placeholder">{exercise.cardio ? '↗' : '＋'}</span>{/if}
+<span class="motion-thumbnail" class:has-motion={!!motion.id || !!flowFrame} bind:this={host} aria-hidden="true">
+  {#if flowFrame}<img src={flowFrame} alt="" loading="lazy" decoding="async" />{:else if svg}{@html svg}{:else}<span class="motion-placeholder">{exercise.cardio ? '↗' : '＋'}</span>{/if}
 </span>

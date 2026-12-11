@@ -4,6 +4,7 @@
   import { getMotionInfo } from '../domain/exerciseMotion.js';
   import { renderMuscleMap } from '../domain/muscleMap.js';
   import { createSheetGesture } from './sheetGesture.js';
+  import FlowExerciseAnimation from './FlowExerciseAnimation.svelte';
 
   let { exercise, sessions, onClose } = $props();
   let tab = $state('stats');
@@ -112,7 +113,7 @@
     motionPlaying = Boolean(motionPlayer?.playing);
   }
 
-  const instructions = $derived(getInstructions(exercise));
+  const instructions = $derived(exercise.instructions?.length ? exercise.instructions : getInstructions(exercise));
 
   function handleDetailTabKeydown(event) {
     const tabs = [...event.currentTarget.parentElement.querySelectorAll('[role="tab"]')];
@@ -172,7 +173,10 @@
     <div class="sheet-grabber" role="button" tabindex="0" aria-label="Desliza hacia abajo o pulsa para cerrar" onkeydown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClose(); } }} onpointerdown={detailGesture.start} onpointermove={detailGesture.move} onpointerup={detailGesture.end} onpointercancel={detailGesture.cancel}></div>
     <header class="sheet-title"><span></span><h2 id="exercise-detail-title">{exercise.name}</h2><button bind:this={detailCloseButton} type="button" class="close-button" aria-label="Cerrar" onclick={onClose}>×</button></header>
     <p class="detail-muscle">Músculo primario: {primary}</p>
-    {#if !exercise.cardio}<div bind:this={demoHost} class="exercise-demo" class:demo-unavailable={motionLoaded && !motionAvailable} role="group" aria-label={`Demostración animada: ${exercise.name}`}>
+    {#if exercise.source === 'flow'}<p class="flow-source-label flow-name-language">Nombre e instrucciones originales · inglés</p>{/if}
+    {#if exercise.flowMotion}
+      <FlowExerciseAnimation {exercise} />
+    {:else if !exercise.cardio}<div bind:this={demoHost} class="exercise-demo" class:demo-unavailable={motionLoaded && !motionAvailable} role="group" aria-label={`Demostración animada: ${exercise.name}`}>
       {#if !motionAvailable}<span class="demo-state" role="status" aria-live="polite">{#if !motionLoaded}<span class="inline-spinner" aria-hidden="true"></span>{/if}{motionLoaded ? (motion.id ? 'No se pudo cargar la demostración' : 'Sin demostración específica para este ejercicio') : 'Cargando demostración…'}</span>{/if}
     </div>
     {#if motionAvailable}<div class="motion-controls"><button type="button" class="secondary" aria-pressed={motionPlaying} onclick={toggleMotion}>{motionPlaying ? 'Pausar' : 'Reproducir'}</button></div>{/if}
@@ -196,7 +200,13 @@
         {:else}<p class="muted">Todavía no hay registros de este ejercicio.</p>{/if}
         <h3>Detalles</h3><p>{EQUIPMENT_NAMES[exercise.eq] ?? exercise.eq} · {exercise.cardio ? 'Cardio' : exercise.type === 'comp' ? 'Compuesto' : 'Aislamiento'}{exercise.cardio ? '' : ` · ${PATTERN_NAMES[exercise.pat ?? exercise.pattern] ?? ''}`}</p>
       {:else if tab === 'instructions'}
-        <h3>Preparación</h3><p>{instructions[0]}</p><h3>Ejecución</h3><ol>{#each instructions.slice(1) as instruction}<li>{instruction}</li>{/each}</ol>
+        {#if exercise.instructionLanguage === 'en'}
+          <p class="flow-source-label">Instrucciones originales · inglés</p>
+          <ol>{#each instructions as instruction}<li>{instruction}</li>{/each}</ol>
+          <p class="muted">Guía importada de Flow; confirma que el equipo y la técnica correspondan al ejercicio.</p>
+        {:else}
+          <h3>Preparación</h3><p>{instructions[0]}</p><h3>Ejecución</h3><ol>{#each instructions.slice(1) as instruction}<li>{instruction}</li>{/each}</ol>
+        {/if}
         <h3>Detalles</h3><div class="record-list"><div><strong>Músculo primario</strong><span>{primary}</span></div>{#if secondary}<div><strong>Músculos secundarios</strong><span>{secondary}</span></div>{/if}<div><strong>Equipamiento</strong><span>{EQUIPMENT_NAMES[exercise.eq] ?? exercise.eq}</span></div><div><strong>Tipo de ejercicio</strong><span>{exercise.cardio ? 'Acondicionamiento cardiovascular' : `${exercise.type === 'comp' ? 'Compuesto' : 'Aislamiento'} · ${PATTERN_NAMES[exercise.pat ?? exercise.pattern] ?? 'fuerza'}`}</span></div></div>
         {#if !exercise.cardio && motion.approximate}<p class="muted">La animación representa una variante cercana. Comprueba el equipo y el recorrido indicados.</p>{/if}
         {#if secondary}<p class="muted">Músculos secundarios: {secondary}</p>{/if}
@@ -207,6 +217,7 @@
         {:else}<p class="muted">Aún no has registrado este ejercicio.</p>{/each}
       {/if}
     </div>
-    {#if !exercise.cardio}<p class="license-note"><a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noreferrer">Créditos y licencia de las animaciones</a></p>{/if}
+    {#if exercise.source === 'flow'}<p class="license-note"><a href="./licenses/flow-NOTICE.md" target="_blank" rel="noreferrer">Créditos, licencia y procedencia</a> · <a href="./licenses/flow-ARTWORK-LICENSE" target="_blank" rel="noreferrer">CC0 · ilustraciones</a></p>
+    {:else if !exercise.cardio}<p class="license-note"><a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noreferrer">Créditos y licencia de las animaciones</a></p>{/if}
   </dialog>
 </div>

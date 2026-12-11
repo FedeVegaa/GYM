@@ -1,6 +1,6 @@
 <script>
   import { tick } from 'svelte';
-  import { CARDIO_OPTIONS, EQUIPMENT_NAMES, EXERCISES, MUSCLE_NAMES, PATTERN_NAMES } from '../domain/exercises.js';
+  import { CARDIO_OPTIONS, EQUIPMENT_NAMES, EXERCISES, loadFlowExercises, MUSCLE_NAMES, PATTERN_NAMES } from '../domain/exercises.js';
   import ExerciseDetailSheet from './ExerciseDetailSheet.svelte';
   import MotionThumbnail from './MotionThumbnail.svelte';
   import SelectSheet from './SelectSheet.svelte';
@@ -11,6 +11,10 @@
   let activeDayId = $state('');
   let query = $state('');
   let selectedMuscle = $state('');
+  let visibleExerciseLimit = $state(60);
+  let flowExercises = $state([]);
+  let loadingFlowExercises = $state(false);
+  let flowLoadError = $state('');
   let showPicker = $state(false);
   let pending = $state(null);
   let replaceUid = $state('');
@@ -51,7 +55,7 @@
   const activeDay = $derived(routine.days.find((day) => day.id === activeDayId) ?? null);
   const activeEditor = $derived(activeDay?.ex.find((exercise) => exercise.uid === activeEditorUid) ?? null);
   const activeEditorIndex = $derived(activeDay?.ex.findIndex((exercise) => exercise.uid === activeEditorUid) ?? -1);
-  const availableExercises = $derived([...EXERCISES, ...custom.map((exercise) => ({ ...exercise, equipment: exercise.eq, pattern: exercise.pat, primary: exercise.prim, secondary: exercise.sec }))]);
+  const availableExercises = $derived([...EXERCISES, ...flowExercises, ...custom.map((exercise) => ({ ...exercise, equipment: exercise.eq, pattern: exercise.pat, primary: exercise.prim, secondary: exercise.sec }))]);
   const muscleFilterOptions = $derived([
     { value: '', label: 'Todos los músculos', description: `${availableExercises.length} ejercicios` },
     ...Object.entries(MUSCLE_NAMES).map(([value, label]) => ({
@@ -67,6 +71,13 @@
     const matchesQuery = `${exercise.name} ${exercise.pattern} ${muscleText} ${equipmentText}`.toLocaleLowerCase('es').includes(query.toLocaleLowerCase('es'));
     return matchesQuery && (!selectedMuscle || muscles.includes(selectedMuscle));
   }));
+  const visibleExercises = $derived(filteredExercises.slice(0, visibleExerciseLimit));
+
+  $effect(() => {
+    query;
+    selectedMuscle;
+    visibleExerciseLimit = 60;
+  });
 
   function uid() { return globalThis.crypto?.randomUUID?.() ?? `fl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`; }
 
@@ -112,6 +123,20 @@
     showPicker = true;
     await tick();
     pickerSearch?.focus();
+    if (!flowExercises.length) await loadAdditionalExercises();
+  }
+
+  async function loadAdditionalExercises() {
+    if (loadingFlowExercises) return;
+    loadingFlowExercises = true;
+    flowLoadError = '';
+    try {
+      flowExercises = await loadFlowExercises();
+    } catch (error) {
+      flowLoadError = error.message;
+    } finally {
+      loadingFlowExercises = false;
+    }
   }
 
   function closePicker() {
@@ -162,7 +187,7 @@
     const cardio = source.equipment === 'cardio';
     const item = cardio
       ? { uid: uid(), exId: source.id, name: source.name, eq: 'cardio', type: 'aisl', pat: 'cardio', prim: [], sec: [], cardio: true, activity: source.activity, sets: 1, reps: 0, weight: '', rest: 0, log: [{ minutes: 5, distance: '', intensity: 3, segment: 'Intervalo 1' }] }
-      : { uid: uid(), exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary, sets: 3, reps: 10, weight: '', rest: 60, log: [] };
+      : { uid: uid(), exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary, instructions: source.instructions, instructionLanguage: source.instructionLanguage, source: source.source, flowMotion: source.flowMotion, sets: 3, reps: 10, weight: '', rest: 60, log: [] };
     const replacement = previous
       ? { ...item, uid: previous.uid, ...(previous.cardio === cardio ? { sets: previous.sets, reps: previous.reps, weight: previous.weight, rest: previous.rest, log: previous.log } : {}) }
       : item;
@@ -252,7 +277,7 @@
     detailReturnTarget = event?.currentTarget ?? document.activeElement;
     activeDetail = source.equipment === 'cardio'
       ? { exId: `cardio-${source.id}`, name: source.name, eq: 'cardio', type: 'aisl', pat: 'cardio', prim: [], sec: [], cardio: true, activity: source.id }
-      : { exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary };
+      : { exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary, instructions: source.instructions, instructionLanguage: source.instructionLanguage, source: source.source, flowMotion: source.flowMotion };
   }
 
   function updateRestUnit(uid, unit) {
@@ -518,10 +543,13 @@
         <SelectSheet label="Filtrar por músculo" bind:value={selectedMuscle} options={muscleFilterOptions} />
         <details class="cardio-choices"><summary>Cardio</summary>{#each CARDIO_OPTIONS as option}<div class="picker-row-card"><button type="button" class="picker-row-thumb" aria-label={`Ver información de ${option.name}`} onclick={(event) => previewExercise({ id: option.id, name: option.name, equipment: 'cardio' }, event)}><MotionThumbnail exercise={{ id: `cardio-${option.id}`, name: option.name, cardio: true }} /></button><button type="button" class="picker-row-action" aria-label={`Ver información de ${option.name}`} onclick={(event) => previewExercise({ id: option.id, name: option.name, equipment: 'cardio' }, event)}><span class="picker-copy"><strong>{option.name}</strong><small>Cardio · intervalos editables</small></span><span aria-hidden="true">›</span></button><button type="button" class="picker-add-action" aria-label={`${exerciseAlreadyAdded(`cardio-${option.id}`) ? 'Añadir otra vez' : 'Añadir'} ${option.name}`} onclick={() => addCardio(option)}><span class:picker-added={exerciseAlreadyAdded(`cardio-${option.id}`)} aria-hidden="true">{exerciseAlreadyAdded(`cardio-${option.id}`) ? '✓' : '+'}</span></button></div>{/each}</details>
         <div class="exercise-choices" aria-label="Ejercicios de fuerza">
-          {#each filteredExercises as exercise}
-            <div class="picker-row-card"><button type="button" class="picker-row-thumb" aria-label={`Ver demostración de ${exercise.name}`} onclick={(event) => previewExercise(exercise, event)}><MotionThumbnail {exercise} /></button><button type="button" class="picker-row-action" aria-label={`Ver demostración e información de ${exercise.name}`} onclick={(event) => previewExercise(exercise, event)}><span class="picker-copy"><strong>{exercise.name}</strong><small>{MUSCLE_NAMES[exercise.primary[0]] ?? 'Fuerza'} · {EQUIPMENT_NAMES[exercise.equipment]}</small></span><span aria-hidden="true">›</span></button><button type="button" class="picker-add-action" aria-label={`${exerciseAlreadyAdded(exercise.id) ? 'Añadir de nuevo' : 'Añadir'} ${exercise.name}`} onclick={() => addOrConfirmExercise({ id: exercise.id, name: exercise.name, equipment: exercise.equipment, type: exercise.type, pattern: exercise.pattern, primary: exercise.primary, secondary: exercise.secondary })}><span class:picker-added={exerciseAlreadyAdded(exercise.id)} aria-hidden="true">{exerciseAlreadyAdded(exercise.id) ? '✓' : '+'}</span></button></div>
+          {#if loadingFlowExercises}<p class="muted" role="status">Cargando biblioteca ampliada…</p>{/if}
+          {#if flowLoadError}<p class="form-error" role="alert">{flowLoadError} <button type="button" class="text-button" onclick={loadAdditionalExercises}>Reintentar</button></p>{/if}
+          {#each visibleExercises as exercise (exercise.id)}
+            <div class="picker-row-card"><button type="button" class="picker-row-thumb" aria-label={`Ver demostración de ${exercise.name}`} onclick={(event) => previewExercise(exercise, event)}><MotionThumbnail {exercise} /></button><button type="button" class="picker-row-action" aria-label={`Ver demostración e información de ${exercise.name}`} onclick={(event) => previewExercise(exercise, event)}><span class="picker-copy"><strong>{exercise.name}</strong><small>{MUSCLE_NAMES[exercise.primary[0]] ?? 'Fuerza'} · {EQUIPMENT_NAMES[exercise.equipment] ?? exercise.equipment}{exercise.instructionLanguage === 'en' ? ' · inglés' : ''}</small></span><span aria-hidden="true">›</span></button><button type="button" class="picker-add-action" aria-label={`${exerciseAlreadyAdded(exercise.id) ? 'Añadir de nuevo' : 'Añadir'} ${exercise.name}`} onclick={() => addOrConfirmExercise({ id: exercise.id, name: exercise.name, equipment: exercise.equipment, type: exercise.type, pattern: exercise.pattern, primary: exercise.primary, secondary: exercise.secondary, instructions: exercise.instructions, instructionLanguage: exercise.instructionLanguage, source: exercise.source, flowMotion: exercise.flowMotion })}><span class:picker-added={exerciseAlreadyAdded(exercise.id)} aria-hidden="true">{exerciseAlreadyAdded(exercise.id) ? '✓' : '+'}</span></button></div>
           {:else}<p class="muted">No encontramos ejercicios con ese nombre.</p>{/each}
         </div>
+        {#if visibleExercises.length < filteredExercises.length}<button type="button" class="secondary show-more-exercises" onclick={() => visibleExerciseLimit += 60}>Mostrar más · {visibleExercises.length} de {filteredExercises.length}</button>{/if}
         <details class="custom-exercise-form" bind:open={showCustomForm}><summary>Crear ejercicio personalizado</summary><form onsubmit={createCustomExercise}>
           <label>Nombre<input bind:value={customDraft.name} maxlength="60" required /></label>
           <SelectSheet label="Equipamiento" bind:value={customDraft.eq} options={Object.entries(EQUIPMENT_NAMES).filter(([id]) => id !== 'cardio').map(([value, label]) => ({ value, label }))} />

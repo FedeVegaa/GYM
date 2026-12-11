@@ -2,6 +2,14 @@ import catalog from './exercises.json';
 import motionCatalog from './motionExercises.json';
 
 export const EXERCISES = [...catalog, ...motionCatalog];
+export async function loadFlowExercises() {
+  try {
+    const module = await import('./flowExercises.json');
+    return module.default;
+  } catch (error) {
+    throw new Error('No se pudo cargar el catálogo de ejercicios adicionales.', { cause: error });
+  }
+}
 export const CARDIO_OPTIONS = [
   { id: 'cinta', name: 'Cinta de correr' },
   { id: 'escaladora', name: 'Escaladora (StairMaster)' },
@@ -16,11 +24,14 @@ export const MUSCLE_NAMES = {
   pec: 'Pectorales', delt: 'Deltoides', biceps: 'Bíceps', triceps: 'Tríceps',
   trap: 'Trapecios', lats: 'Dorsales', erec: 'Erectores espinales', abs: 'Abdominales',
   quads: 'Cuádriceps', hams: 'Isquiotibiales', glutes: 'Glúteos', calves: 'Gemelos',
-  add: 'Aductores', abd: 'Abductores',
+  add: 'Aductores', abd: 'Abductores', forearms: 'Antebrazos', serratus: 'Serrato anterior',
+  upperBack: 'Espalda alta', neck: 'Cuello', levator: 'Elevador de la escápula',
 };
 
 export const EQUIPMENT_NAMES = {
   maquina: 'Máquina', polea: 'Polea', manc: 'Mancuernas', barra: 'Barra', corp: 'Peso corporal', cardio: 'Cardio',
+  banda: 'Banda elástica', kettlebell: 'Pesa rusa', pelota: 'Pelota', trineo: 'Trineo', cuerda: 'Cuerda',
+  rodillo: 'Rodillo', bosu: 'BOSU', ergometro: 'Ergómetro', rueda: 'Rueda abdominal', otro: 'Otro equipo', weighted: 'Con peso adicional',
 };
 
 export const PATTERN_NAMES = {

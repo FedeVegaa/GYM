@@ -1,17 +1,28 @@
 <script>
   import { tick } from 'svelte';
 
-  let { label, value = $bindable(), options = [], hint = '', disabled = false, compact = false, onselect = () => {} } = $props();
+  let { label, value = $bindable(), options = [], hint = '', disabled = false, compact = false, onselect = () => {}, onopen = () => {} } = $props();
   let open = $state(false);
   let trigger = $state(null);
   let dialog = $state(null);
+  let optionQuery = $state('');
 
   const selected = $derived(options.find((option) => String(option.value) === String(value)) ?? options[0]);
+  const searchable = $derived(options.length > 40);
+  const visibleOptions = $derived.by(() => {
+    const search = optionQuery.trim().toLocaleLowerCase('es');
+    const matches = search ? options.filter((option) => `${option.label} ${option.description ?? ''}`.toLocaleLowerCase('es').includes(search)) : options;
+    const selectedOption = matches.find((option) => String(option.value) === String(value));
+    const limited = matches.slice(0, 60);
+    return selectedOption && !limited.includes(selectedOption) ? [selectedOption, ...limited.slice(0, 59)] : limited;
+  });
 
   async function showOptions() {
     if (disabled) return;
+    optionQuery = '';
     open = true;
     await tick();
+    onopen();
     dialog?.querySelector('[aria-selected="true"]')?.focus();
   }
 
@@ -64,12 +75,14 @@
     <div bind:this={dialog} class="picker-sheet select-picker" role="dialog" aria-modal="true" aria-label={label} tabindex="-1" onkeydown={handleKeydown}>
       <div class="sheet-grabber" aria-hidden="true"></div>
       <header class="sheet-title"><h2>{label}</h2><button type="button" class="close-button" aria-label="Cerrar opciones" onclick={() => closeOptions()}>×</button></header>
+      {#if searchable}<label class="select-search-label">Buscar<input type="search" bind:value={optionQuery} placeholder="Nombre o grupo muscular" /></label><p class="muted select-result-count">{visibleOptions.length} de {options.length} opciones</p>{/if}
       <div class="select-options" role="listbox" aria-label={label}>
-        {#each options as option (String(option.value))}
+        {#each visibleOptions as option (String(option.value))}
           <button type="button" role="option" aria-selected={String(option.value) === String(value)} class="select-option" class:selected-option={String(option.value) === String(value)} onkeydown={moveOption} onclick={() => choose(option)}>
             <span><strong>{option.label}</strong>{#if option.description}<small>{option.description}</small>{/if}</span>
             {#if String(option.value) === String(value)}<span class="select-check" aria-hidden="true">✓</span>{/if}
           </button>
+        {:else}<p class="muted">No hay opciones que coincidan.</p>
         {/each}
       </div>
     </div>

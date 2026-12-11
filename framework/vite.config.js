@@ -11,6 +11,18 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: null,
       includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
+      workbox: {
+        globIgnores: ['**/flow-exercises/**'],
+        runtimeCaching: [{
+          urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/flow-exercises/'),
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'flow-exercise-animations-v1',
+            expiration: { maxEntries: 5000, maxAgeSeconds: 31536000 },
+            cacheableResponse: { statuses: [0, 200] }
+          }
+        }]
+      },
       manifest: {
         id: './',
         name: 'Forja Lab',
