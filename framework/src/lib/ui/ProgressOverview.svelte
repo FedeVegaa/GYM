@@ -4,6 +4,7 @@
   import MuscleAnalysis from './MuscleAnalysis.svelte';
   import ActivityOverview from './ActivityOverview.svelte';
   import ExerciseDetailSheet from './ExerciseDetailSheet.svelte';
+  import SelectSheet from './SelectSheet.svelte';
 
   let { state: appState, section = 'resumen', onEditSession, onDeleteSession, onRestoreRoutine, onDeleteRoutineVersion, onNavigate } = $props();
   let adherence = $state(80);
@@ -139,7 +140,7 @@
     <p class="eyebrow">PLANIFICACIÓN ORIENTATIVA</p><h2>Una referencia para tu rutina</h2>
     <p class="muted">Calcula cuántas sesiones, series y minutos de cardio acumularías si mantienes tu plan.</p>
     <details><summary>Ajustar período y constancia</summary>
-      <label>Período<select bind:value={horizon}>{#each [4, 8, 12, 24, 52] as weeks}<option value={weeks}>{weeks} semanas</option>{/each}</select></label>
+      <SelectSheet label="Período" bind:value={horizon} options={[4, 8, 12, 24, 52].map((weeks) => ({ value: weeks, label: `${weeks} semanas` }))} />
       <label>Sesiones que esperas cumplir · {adherence}%<input type="range" min="30" max="100" step="5" bind:value={adherence} /></label>
       <div class="progress-metrics"><div><strong>{expectedSessions}</strong><span>sesiones posibles</span></div><div><strong>{plannedSetProjection}</strong><span>series de fuerza</span></div></div>
       <p class="muted">Además: {plannedCardioProjection} min de cardio según los intervalos que configuraste.</p>
@@ -157,7 +158,7 @@
   <MuscleAnalysis routine={appState.routine} profile={appState.profile} />
 {:else if section === 'planificacion'}
   <section class="progress-grid" aria-label="Planificación de entrenamiento"><article class="progress-card"><p class="eyebrow">ESCENARIO DE ENTRENAMIENTO</p><h2>Qué acumula tu plan</h2><p class="muted">Proyecta sesiones, series y cardio a partir de la rutina actual y de la constancia que elijas. No estima cambios corporales.</p>
-    <label>Período<select bind:value={horizon}>{#each [4, 8, 12, 24, 52] as weeks}<option value={weeks}>{weeks} semanas</option>{/each}</select></label>
+    <SelectSheet label="Período" bind:value={horizon} options={[4, 8, 12, 24, 52].map((weeks) => ({ value: weeks, label: `${weeks} semanas` }))} />
     <label>Sesiones previstas que cumplirías · {adherence}%<input type="range" min="30" max="100" step="5" bind:value={adherence} /></label>
     <div class="progress-metrics"><div><strong>{expectedSessions}</strong><span>sesiones</span></div><div><strong>{plannedSetProjection}</strong><span>series de fuerza</span></div><div><strong>{plannedCardioProjection}</strong><span>min de cardio</span></div></div>
     <small>Base semanal: {plannedSessions} días · {plannedSetsPerWeek} series de fuerza · {plannedCardioPerWeek} min de cardio. Es una proyección de planificación, no una predicción de resultados.</small>

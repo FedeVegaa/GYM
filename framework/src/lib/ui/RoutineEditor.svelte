@@ -3,10 +3,11 @@
   import { CARDIO_OPTIONS, EQUIPMENT_NAMES, EXERCISES, MUSCLE_NAMES, PATTERN_NAMES } from '../domain/exercises.js';
   import ExerciseDetailSheet from './ExerciseDetailSheet.svelte';
   import MotionThumbnail from './MotionThumbnail.svelte';
+  import SelectSheet from './SelectSheet.svelte';
   import { createSheetGesture } from './sheetGesture.js';
   import { estimateWorkoutDuration } from '../domain/calculations.js';
 
-  let { routine, profile = {}, sessions, custom = [], onSaveCustom, onSave, onSaveVersion, onStart } = $props();
+  let { routine, profile = {}, sessions, custom = [], onSaveCustom, onSave, onSaveVersion, onStart, mode = 'app' } = $props();
   let activeDayId = $state('');
   let query = $state('');
   let selectedMuscle = $state('');
@@ -39,6 +40,7 @@
 
   const activeDay = $derived(routine.days.find((day) => day.id === activeDayId) ?? null);
   const activeEditor = $derived(activeDay?.ex.find((exercise) => exercise.uid === activeEditorUid) ?? null);
+  const activeEditorIndex = $derived(activeDay?.ex.findIndex((exercise) => exercise.uid === activeEditorUid) ?? -1);
   const availableExercises = $derived([...EXERCISES, ...custom.map((exercise) => ({ ...exercise, equipment: exercise.eq, pattern: exercise.pat, primary: exercise.prim, secondary: exercise.sec }))]);
   const filteredExercises = $derived(availableExercises.filter((exercise) => {
     const muscleText = [...exercise.primary, ...exercise.secondary].map((muscle) => MUSCLE_NAMES[muscle] ?? muscle).join(' ');
@@ -135,7 +137,7 @@
     const cardio = source.equipment === 'cardio';
     const item = cardio
       ? { uid: uid(), exId: source.id, name: source.name, eq: 'cardio', type: 'aisl', pat: 'cardio', prim: [], sec: [], cardio: true, activity: source.activity, sets: 1, reps: 0, weight: '', rest: 0, log: [{ minutes: 5, distance: '', intensity: 3, segment: 'Intervalo 1' }] }
-      : { uid: uid(), exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary, sets: 3, reps: 10, weight: '', rest: 90, log: [] };
+      : { uid: uid(), exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary, sets: 3, reps: 10, weight: '', rest: 60, log: [] };
     const replacement = previous
       ? { ...item, uid: previous.uid, ...(previous.cardio === cardio ? { sets: previous.sets, reps: previous.reps, weight: previous.weight, rest: previous.rest, log: previous.log } : {}) }
       : item;
@@ -203,6 +205,13 @@
   function showExerciseDetails(exercise) {
     closeEditor();
     activeDetail = exercise;
+  }
+
+  function previewExercise(source) {
+    closePicker();
+    activeDetail = source.equipment === 'cardio'
+      ? { exId: `cardio-${source.id}`, name: source.name, eq: 'cardio', type: 'aisl', pat: 'cardio', prim: [], sec: [], cardio: true, activity: source.id }
+      : { exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary };
   }
 
   function updateRestUnit(uid, unit) {
@@ -346,7 +355,7 @@
     <label>Nombre de la rutina<input value={routineName} maxlength="80" oninput={(event) => { routineName = event.currentTarget.value; patchRoutine({ name: routineName }); }} /></label>
     <button type="button" class="text-button" onclick={createDay} disabled={routine.days.length >= 7}>+ Día</button>
   </div>
-  <button type="button" class="secondary routine-save-version" onclick={() => onSaveVersion(routine)}>Guardar versión de la rutina</button>
+  {#if mode === 'app'}<button type="button" class="secondary routine-save-version" onclick={() => onSaveVersion(routine)}>Guardar versión de la rutina</button>{/if}
   <p class="day-order-hint" id="day-order-hint">Mantén pulsado un día y deslízalo para cambiar el orden.</p>
   <div class="day-tabs" role="tablist" aria-label="Días de rutina" aria-describedby="day-order-hint">
     {#each routine.days as day}
@@ -369,15 +378,14 @@
       <div class="routine-exercises">
         {#each activeDay.ex as exercise, index (exercise.uid)}
           <article class="routine-exercise">
-            <div class="routine-exercise-title"><button type="button" class="exercise-name" aria-label={`Editar ${exercise.name}`} onclick={(event) => openEditor(exercise, event.currentTarget)}><MotionThumbnail {exercise} /><span><strong>{exercise.name}</strong><small>{exercise.cardio ? `${exercise.log.length} intervalos · ${exercise.log.reduce((total, part) => total + Number(part.minutes || 0), 0)} min` : `${exercise.sets} × ${exercise.reps} · ${exercise.weight === '' ? 'kg sin fijar' : `${exercise.weight} kg`} · editar`}</small></span></button><div class="order-actions"><button type="button" aria-label={`Cambiar ${exercise.name}`} onclick={() => openPicker(exercise.uid)}>↻</button><button type="button" aria-label={`Mover ${exercise.name} arriba`} onclick={() => moveExercise(index, -1)} disabled={index === 0}>↑</button><button type="button" aria-label={`Mover ${exercise.name} abajo`} onclick={() => moveExercise(index, 1)} disabled={index === activeDay.ex.length - 1}>↓</button></div></div>
-            <p>{exercise.cardio ? 'Cardio · intervalos repetibles' : `${MUSCLE_NAMES[exercise.prim?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[exercise.eq] ?? exercise.eq}`}</p>
+            <div class="routine-exercise-title"><button type="button" class="exercise-thumb-button" aria-label={`Ver demostración de ${exercise.name}`} onclick={() => activeDetail = exercise}><MotionThumbnail {exercise} /></button><button type="button" class="exercise-name" aria-label={`Editar series y descanso de ${exercise.name}`} onclick={(event) => openEditor(exercise, event.currentTarget)}><span><strong>{exercise.name}</strong><small>{exercise.cardio ? 'Cardio · intervalos' : `${MUSCLE_NAMES[exercise.prim?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[exercise.eq] ?? exercise.eq}`}</small><small class="exercise-prescription">{exercise.cardio ? `${exercise.log.length} intervalos · ${exercise.log.reduce((total, part) => total + Number(part.minutes || 0), 0)} min` : `${exercise.sets} series · ${exercise.reps} reps · ${exercise.weight === '' ? 'peso abierto' : `${exercise.weight} kg`} · editar`}</small></span><span class="session-exercise-chevron" aria-hidden="true">›</span></button></div>
           </article>
         {/each}
       </div>
     {/if}
     {#if routineError}<p class="form-error" role="alert">{routineError}</p>{/if}
     <p class="estimated-time">Duración aproximada: <strong>{duration.max ? `${duration.min}–${duration.max} min` : 'se actualizará al añadir ejercicios'}</strong></p>
-    <div class="routine-actions"><button type="button" class="secondary" onclick={openPicker}>Añadir ejercicio</button><button type="button" onclick={() => onStart(activeDay)}>Registrar este día</button></div>
+    <div class="routine-actions"><button type="button" class="secondary" onclick={openPicker}>Añadir ejercicio</button>{#if mode === 'app'}<button type="button" onclick={() => onStart(activeDay)}>Registrar este día</button>{/if}</div>
     </div>
   {/if}
 {/if}
@@ -390,7 +398,8 @@
   <div class="sheet-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) closeEditor(); }}>
     <dialog bind:this={editorDialog} open class="picker-sheet routine-edit-sheet" aria-modal="true" aria-labelledby="routine-editor-title">
       <div class="sheet-grabber" role="button" tabindex="0" aria-label="Desliza hacia abajo o pulsa para cerrar" onkeydown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); closeEditor(); } }} onpointerdown={editorGesture.start} onpointermove={editorGesture.move} onpointerup={editorGesture.end} onpointercancel={editorGesture.cancel}></div>
-      <header class="sheet-title"><MotionThumbnail exercise={activeEditor} /><div><h2 id="routine-editor-title">{activeEditor.name}</h2><p>{activeEditor.cardio ? 'Cardio · intervalos' : `${MUSCLE_NAMES[activeEditor.prim?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[activeEditor.eq] ?? activeEditor.eq}`}</p></div><button type="button" class="close-button" aria-label="Cerrar" onclick={closeEditor}>×</button></header>
+      <header class="sheet-title"><button type="button" class="exercise-thumb-button" aria-label={`Ver demostración de ${activeEditor.name}`} onclick={() => showExerciseDetails(activeEditor)}><MotionThumbnail exercise={activeEditor} /></button><div><h2 id="routine-editor-title">{activeEditor.name}</h2><p>{activeEditor.cardio ? 'Cardio · intervalos' : `${MUSCLE_NAMES[activeEditor.prim?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[activeEditor.eq] ?? activeEditor.eq}`}</p></div><button type="button" class="close-button" aria-label="Cerrar" onclick={closeEditor}>×</button></header>
+      <div class="routine-edit-order"><span>Posición {activeEditorIndex + 1} de {activeDay.ex.length}</span><div><button type="button" class="quiet-button" aria-label="Mover ejercicio arriba" disabled={activeEditorIndex <= 0} onclick={() => moveExercise(activeEditorIndex, -1)}>↑</button><button type="button" class="quiet-button" aria-label="Mover ejercicio abajo" disabled={activeEditorIndex >= activeDay.ex.length - 1} onclick={() => moveExercise(activeEditorIndex, 1)}>↓</button></div></div>
       {#if activeEditor.cardio}
         <p class="muted">Cada tramo cuenta como un intervalo. Registra el tiempo, la distancia opcional y el esfuerzo previsto.</p>
         {#each activeEditor.log as interval, index}
@@ -400,7 +409,7 @@
         {/each}
         <button type="button" class="secondary" disabled={activeEditor.log.length >= 20} onclick={() => changeExercise(activeEditor.uid, { log: [...activeEditor.log, { minutes: 5, distance: '', intensity: 3, segment: `Intervalo ${activeEditor.log.length + 1}` }] })}>+ Intervalo</button>
       {:else}
-        <div class="routine-edit-fields"><label>Series<input type="number" min="1" max="20" step="1" value={activeEditor.sets} onchange={(event) => updateNumber(activeEditor.uid, 'sets', event, 1, 20, 'Series', true)} /></label><label>Repeticiones<input type="number" min="1" max="100" step="1" value={activeEditor.reps} onchange={(event) => updateNumber(activeEditor.uid, 'reps', event, 1, 100, 'Repeticiones', true)} /></label><label>Peso · kg<input type="number" min="0" max="1000" step="0.5" placeholder="Opcional" value={activeEditor.weight} onchange={(event) => updateWeight(activeEditor.uid, event)} /></label><label>Descanso<div class="rest-input-row"><input aria-label="Duración del descanso" type="number" min="0" max={activeEditor.restUnit === 'min' ? 10 : 600} step={activeEditor.restUnit === 'min' ? 0.25 : 1} value={activeEditor.restUnit === 'min' ? Number(activeEditor.rest || 0) / 60 : Number(activeEditor.rest || 0)} onchange={(event) => updateRest(activeEditor.uid, activeEditor, event)} /><select aria-label={`Unidad de descanso para ${activeEditor.name}`} value={activeEditor.restUnit ?? 's'} onchange={(event) => updateRestUnit(activeEditor.uid, event.currentTarget.value)}><option value="s">seg</option><option value="min">min</option></select></div></label></div>
+        <div class="routine-edit-fields"><label>Series<input type="number" min="1" max="20" step="1" value={activeEditor.sets} onchange={(event) => updateNumber(activeEditor.uid, 'sets', event, 1, 20, 'Series', true)} /></label><label>Repeticiones<input type="number" min="1" max="100" step="1" value={activeEditor.reps} onchange={(event) => updateNumber(activeEditor.uid, 'reps', event, 1, 100, 'Repeticiones', true)} /></label><label>Peso · kg<input type="number" min="0" max="1000" step="0.5" placeholder="Opcional" value={activeEditor.weight} onchange={(event) => updateWeight(activeEditor.uid, event)} /></label><label>Descanso<div class="rest-input-row"><input aria-label="Duración del descanso" type="number" min="0" max={activeEditor.restUnit === 'min' ? 10 : 600} step={activeEditor.restUnit === 'min' ? 0.25 : 1} value={activeEditor.restUnit === 'min' ? Number(activeEditor.rest || 0) / 60 : Number(activeEditor.rest || 0)} onchange={(event) => updateRest(activeEditor.uid, activeEditor, event)} /><SelectSheet label={`Unidad de descanso para ${activeEditor.name}`} value={activeEditor.restUnit ?? 's'} compact options={[{ value: 's', label: 'segundos' }, { value: 'min', label: 'minutos' }]} onselect={(unit) => updateRestUnit(activeEditor.uid, unit)} /></div></label></div>
       {/if}
       {#if routineError}<p class="form-error" role="alert">{routineError}</p>{/if}
       <button type="button" class="secondary editor-demo-link" onclick={() => showExerciseDetails(activeEditor)}>{activeEditor.cardio ? 'Ver estadísticas e indicaciones' : 'Ver demostración, estadísticas e instrucciones'}</button>
@@ -418,21 +427,19 @@
         <div class="duplicate-warning" role="alert"><strong>Ya está en este día</strong><p>{duplicateMessage}</p><div class="routine-actions"><button type="button" class="secondary" onclick={() => { pending = null; duplicateMessage = ''; }}>Cancelar</button><button type="button" onclick={() => addExercise(pending, true)}>Añadir de todos modos</button></div></div>
       {:else}
         <label>Buscar ejercicio<input bind:this={pickerSearch} type="search" bind:value={query} placeholder="Nombre o músculo" /></label>
-        <label>Filtrar por músculo<select bind:value={selectedMuscle}><option value="">Todos los músculos</option>{#each Object.entries(MUSCLE_NAMES) as [id, name]}<option value={id}>{name}</option>{/each}</select></label>
-        <details class="cardio-choices"><summary>Cardio</summary>{#each CARDIO_OPTIONS as option}<button type="button" class="picker-row" onclick={() => addCardio(option)}><MotionThumbnail exercise={{ id: `cardio-${option.id}`, name: option.name, cardio: true }} /><span class="picker-copy"><strong>{option.name}</strong><small>Cardio · intervalos editables</small></span><span aria-hidden="true">+</span></button>{/each}</details>
+        <SelectSheet label="Filtrar por músculo" bind:value={selectedMuscle} options={[{ value: '', label: 'Todos los músculos' }, ...Object.entries(MUSCLE_NAMES).map(([value, label]) => ({ value, label }))]} />
+        <details class="cardio-choices"><summary>Cardio</summary>{#each CARDIO_OPTIONS as option}<div class="picker-row-card"><button type="button" class="picker-row-thumb" aria-label={`Ver información de ${option.name}`} onclick={() => previewExercise({ id: option.id, name: option.name, equipment: 'cardio' })}><MotionThumbnail exercise={{ id: `cardio-${option.id}`, name: option.name, cardio: true }} /></button><button type="button" class="picker-row-action" onclick={() => addCardio(option)}><span class="picker-copy"><strong>{option.name}</strong><small>Cardio · intervalos editables</small></span><span aria-hidden="true">+</span></button></div>{/each}</details>
         <div class="exercise-choices" aria-label="Ejercicios de fuerza">
           {#each filteredExercises as exercise}
-            <button type="button" class="picker-row" onclick={() => addExercise({ id: exercise.id, name: exercise.name, equipment: exercise.equipment, type: exercise.type, pattern: exercise.pattern, primary: exercise.primary, secondary: exercise.secondary })}>
-              <MotionThumbnail exercise={exercise} /><span class="picker-copy"><strong>{exercise.name}</strong><small>{MUSCLE_NAMES[exercise.primary[0]] ?? 'Fuerza'} · {EQUIPMENT_NAMES[exercise.equipment]}</small></span><span aria-hidden="true">+</span>
-            </button>
+            <div class="picker-row-card"><button type="button" class="picker-row-thumb" aria-label={`Ver demostración de ${exercise.name}`} onclick={() => previewExercise(exercise)}><MotionThumbnail {exercise} /></button><button type="button" class="picker-row-action" onclick={() => addExercise({ id: exercise.id, name: exercise.name, equipment: exercise.equipment, type: exercise.type, pattern: exercise.pattern, primary: exercise.primary, secondary: exercise.secondary })}><span class="picker-copy"><strong>{exercise.name}</strong><small>{MUSCLE_NAMES[exercise.primary[0]] ?? 'Fuerza'} · {EQUIPMENT_NAMES[exercise.equipment]}</small></span><span aria-hidden="true">+</span></button></div>
           {:else}<p class="muted">No encontramos ejercicios con ese nombre.</p>{/each}
         </div>
         <details class="custom-exercise-form" bind:open={showCustomForm}><summary>Crear ejercicio personalizado</summary><form onsubmit={createCustomExercise}>
           <label>Nombre<input bind:value={customDraft.name} maxlength="60" required /></label>
-          <label>Equipamiento<select bind:value={customDraft.eq}>{#each Object.entries(EQUIPMENT_NAMES).filter(([id]) => id !== 'cardio') as [id, label]}<option value={id}>{label}</option>{/each}</select></label>
-          <label>Patrón de movimiento<select bind:value={customDraft.pat}>{#each Object.entries(PATTERN_NAMES).filter(([id]) => id !== 'cardio') as [id, label]}<option value={id}>{label}</option>{/each}</select></label>
-          <label>Músculo principal<select bind:value={customDraft.prim}><option value="">Elige un músculo</option>{#each Object.entries(MUSCLE_NAMES) as [id, label]}<option value={id}>{label}</option>{/each}</select></label>
-          <label>Músculo secundario · opcional<select bind:value={customDraft.sec}><option value="">Ninguno</option>{#each Object.entries(MUSCLE_NAMES) as [id, label]}<option value={id}>{label}</option>{/each}</select></label>
+          <SelectSheet label="Equipamiento" bind:value={customDraft.eq} options={Object.entries(EQUIPMENT_NAMES).filter(([id]) => id !== 'cardio').map(([value, label]) => ({ value, label }))} />
+          <SelectSheet label="Patrón de movimiento" bind:value={customDraft.pat} options={Object.entries(PATTERN_NAMES).filter(([id]) => id !== 'cardio').map(([value, label]) => ({ value, label }))} />
+          <SelectSheet label="Músculo principal" bind:value={customDraft.prim} options={[{ value: '', label: 'Elige un músculo' }, ...Object.entries(MUSCLE_NAMES).map(([value, label]) => ({ value, label }))]} />
+          <SelectSheet label="Músculo secundario · opcional" bind:value={customDraft.sec} options={[{ value: '', label: 'Ninguno' }, ...Object.entries(MUSCLE_NAMES).map(([value, label]) => ({ value, label }))]} />
           <button type="submit" disabled={!customDraft.name.trim() || !customDraft.prim}>Crear y agregar</button>
         </form></details>
       {/if}

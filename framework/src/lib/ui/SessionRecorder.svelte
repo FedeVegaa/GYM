@@ -3,14 +3,17 @@
   import { CARDIO_OPTIONS, EQUIPMENT_NAMES, EXERCISES, MUSCLE_NAMES } from '../domain/exercises.js';
   import { cloneData } from '../domain/schema.js';
   import MotionThumbnail from './MotionThumbnail.svelte';
+  import ExerciseDetailSheet from './ExerciseDetailSheet.svelte';
+  import SelectSheet from './SelectSheet.svelte';
   import { createSheetGesture } from './sheetGesture.js';
 
-  let { session, onSave, onCancel, onDraftChange, onDiscard, custom = [] } = $props();
+  let { session, onSave, onCancel, onDraftChange, onDiscard, custom = [], sessions = [] } = $props();
   let draft = $state(null);
   let selectedExercise = $state('');
   let error = $state('');
   let confirmDiscard = $state(false);
   let activeItemUid = $state('');
+  let activeDemo = $state(null);
   let editorDialog = $state(null);
   let editorCloseButton = $state(null);
   let focusBeforeEditor = null;
@@ -42,7 +45,7 @@
     if (!source) return;
     const item = source.kind === 'cardio'
       ? { uid: uid(), exId: source.id, name: source.name, eq: 'cardio', type: 'aisl', pat: 'cardio', prim: [], sec: [], cardio: true, activity: source.activity, sets: 1, reps: 0, weight: '', rest: 0, log: [{ minutes: '', distance: '', intensity: 3, segment: 'Intervalo 1' }] }
-      : { uid: uid(), exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary, sets: 1, reps: 10, weight: '', rest: 90, log: [{ w: '', r: 10 }] };
+      : { uid: uid(), exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary, sets: 1, reps: 10, weight: '', rest: 60, log: [{ w: '', r: 10 }] };
     draft = { ...draft, items: [...draft.items, item] };
     selectedExercise = '';
     onDraftChange(cloneData(draft));
@@ -58,6 +61,11 @@
   function closeItemEditor() {
     activeItemUid = '';
     focusBeforeEditor?.focus?.();
+  }
+
+  function showItemDemo(item) {
+    closeItemEditor();
+    activeDemo = item;
   }
 
   function removeActiveItem() {
@@ -130,21 +138,23 @@
     <div class="session-date-row"><label>Fecha<input type="date" bind:value={draft.date} oninput={() => onDraftChange(cloneData(draft))} /></label><label>Día<input maxlength="80" bind:value={draft.dayName} oninput={() => onDraftChange(cloneData(draft))} /></label></div>
     {#each draft.items as item (item.uid)}
       <article class="routine-exercise session-item">
-        <div class="routine-exercise-title"><button type="button" class="exercise-name" aria-label={`Editar registro de ${item.name}`} onclick={(event) => openItemEditor(item, event.currentTarget)}><MotionThumbnail exercise={item} /><span class="session-exercise-copy"><strong>{item.name}</strong><small>{item.cardio ? `${item.log.length} intervalos · ${item.log.reduce((sum, interval) => sum + (Number(interval.minutes) || 0), 0)} min` : `${item.log.length} series · ${MUSCLE_NAMES[item.prim?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[item.eq] ?? item.eq}`}</small></span><span class="session-exercise-chevron" aria-hidden="true">›</span></button><button type="button" class="remove-link" aria-label={`Quitar ${item.name}`} onclick={() => removeItem(item.uid)}>Quitar</button></div>
+        <div class="routine-exercise-title"><button type="button" class="exercise-thumb-button" aria-label={`Ver demostración de ${item.name}`} onclick={() => activeDemo = item}><MotionThumbnail exercise={item} /></button><button type="button" class="exercise-name" aria-label={`Editar registro de ${item.name}`} onclick={(event) => openItemEditor(item, event.currentTarget)}><span class="session-exercise-copy"><strong>{item.name}</strong><small>{item.cardio ? `${item.log.length} intervalos · ${item.log.reduce((sum, interval) => sum + (Number(interval.minutes) || 0), 0)} min` : `${item.log.length} series · ${MUSCLE_NAMES[item.prim?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[item.eq] ?? item.eq}`}</small></span><span class="session-exercise-chevron" aria-hidden="true">›</span></button><button type="button" class="remove-link" aria-label={`Quitar ${item.name}`} onclick={() => removeItem(item.uid)}>Quitar</button></div>
         <p>{item.cardio ? 'Cardio · intervalos registrados' : `${MUSCLE_NAMES[item.prim?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[item.eq] ?? item.eq}`}</p>
       </article>
     {:else}<p class="muted">Sesión vacía. Añade un ejercicio que hayas hecho.</p>{/each}
-    <div class="add-exercise-row"><label>Agregar ejercicio<select bind:value={selectedExercise}><option value="">Elige un ejercicio</option>{#each choices as choice}<option value={choice.id}>{choice.name}</option>{/each}</select></label><button type="button" class="secondary" onclick={addExercise} disabled={!selectedExercise || draft.items.length >= 10}>Añadir</button></div>
+    <div class="add-exercise-row"><SelectSheet label="Agregar ejercicio" bind:value={selectedExercise} options={[{ value: '', label: 'Elige un ejercicio' }, ...choices.map((choice) => ({ value: choice.id, label: choice.name, description: choice.kind === 'cardio' ? 'Cardio · intervalos' : `${MUSCLE_NAMES[choice.primary?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[choice.equipment] ?? choice.equipment}` }))]} /><button type="button" class="secondary" onclick={addExercise} disabled={!selectedExercise || draft.items.length >= 10}>Añadir</button></div>
     {#if error}<p class="form-error" role="alert">{error}</p>{/if}
     <div class="routine-actions session-actions"><button type="button" class="secondary" onclick={() => onCancel(cloneData(draft))}>Guardar borrador y volver</button><button type="button" class="remove-link" onclick={() => confirmDiscard ? onDiscard() : confirmDiscard = true}>{confirmDiscard ? 'Confirmar descarte' : 'Descartar sesión'}</button><button type="submit">Guardar sesión</button></div>
   </form>
 {/if}
 
+{#if activeDemo}<ExerciseDetailSheet exercise={activeDemo} {sessions} onClose={() => activeDemo = null} />{/if}
+
 {#if activeItem}
   <div class="sheet-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) closeItemEditor(); }}>
     <dialog bind:this={editorDialog} open class="picker-sheet routine-edit-sheet" aria-modal="true" aria-labelledby="session-exercise-title">
       <div class="sheet-grabber" role="button" tabindex="0" aria-label="Desliza hacia abajo o pulsa para cerrar" onkeydown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); closeItemEditor(); } }} onpointerdown={editorGesture.start} onpointermove={editorGesture.move} onpointerup={editorGesture.end} onpointercancel={editorGesture.cancel}></div>
-      <header class="sheet-title"><MotionThumbnail exercise={activeItem} /><div><h2 id="session-exercise-title">{activeItem.name}</h2><p>{activeItem.cardio ? 'Cardio · intervalos' : `${MUSCLE_NAMES[activeItem.prim?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[activeItem.eq] ?? activeItem.eq}`}</p></div><button bind:this={editorCloseButton} type="button" class="close-button" aria-label="Cerrar" onclick={closeItemEditor}>×</button></header>
+      <header class="sheet-title"><button type="button" class="exercise-thumb-button" aria-label={`Ver demostración de ${activeItem.name}`} onclick={() => showItemDemo(activeItem)}><MotionThumbnail exercise={activeItem} /></button><div><h2 id="session-exercise-title">{activeItem.name}</h2><p>{activeItem.cardio ? 'Cardio · intervalos' : `${MUSCLE_NAMES[activeItem.prim?.[0]] ?? 'Fuerza'} · ${EQUIPMENT_NAMES[activeItem.eq] ?? activeItem.eq}`}</p></div><button bind:this={editorCloseButton} type="button" class="close-button" aria-label="Cerrar" onclick={closeItemEditor}>×</button></header>
       <p class="muted">Registra lo que hiciste antes o después de entrenar. Edita cada serie o intervalo por separado.</p>
       {#each activeItem.log as set, index}
         {#if activeItem.cardio}

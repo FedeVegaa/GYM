@@ -37,9 +37,7 @@ function chooseExercise(muscle, equipment, dayIndex, variety, used) {
 function createStrengthItem(source, level, goal) {
   const sets = level === 'avanzado' ? 4 : level === 'intermedio' ? 3 : 2;
   const reps = goal === 'fuerza' && source.type === 'comp' ? 5 : level === 'principiante' ? 10 : 8;
-  const rest = source.type === 'comp'
-    ? goal === 'fuerza' ? (level === 'principiante' ? 150 : 180) : level === 'avanzado' ? 150 : 120
-    : level === 'avanzado' ? 90 : level === 'intermedio' ? 75 : 60;
+  const rest = 60;
   return { uid: createId(), exId: source.id, name: source.name, eq: source.equipment, type: source.type, pat: source.pattern, prim: source.primary, sec: source.secondary, sets, reps, weight: '', rest, log: [] };
 }
 

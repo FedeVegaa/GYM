@@ -12,9 +12,10 @@
   import BodyOverview from './lib/ui/BodyOverview.svelte';
   import AdviceOverview from './lib/ui/AdviceOverview.svelte';
   import MethodOverview from './lib/ui/MethodOverview.svelte';
+  import SelectSheet from './lib/ui/SelectSheet.svelte';
   import { generateRoutine } from './lib/domain/routineGenerator.js';
-  import { formatAvailableMinutes } from './lib/domain/calculations.js';
-  import { analyzeRoutine, applyRecommendation, routineObservations, scoreRoutine } from './lib/domain/routineAnalysis.js';
+  import { estimateWorkoutDuration, formatAvailableMinutes } from './lib/domain/calculations.js';
+  import { applyRecommendation } from './lib/domain/routineAnalysis.js';
   import { registerSW } from 'virtual:pwa-register';
 
   const repository = createLocalRepository();
@@ -50,9 +51,18 @@
   }
 
   const recentSession = $derived.by(() => [...(state?.sessions ?? [])].sort((left, right) => left.date.localeCompare(right.date)).at(-1) ?? null);
-  const dashboardAnalysis = $derived(state?.routine ? analyzeRoutine(state.routine, state.profile) : null);
-  const dashboardScore = $derived(dashboardAnalysis ? scoreRoutine(dashboardAnalysis, state.profile, state.sessions ?? []) : null);
-  const dashboardObservation = $derived(state?.routine ? routineObservations(state.routine, state.profile)[0] : '');
+  const homeWeek = $derived.by(() => {
+    const today = new Date();
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + index);
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      return { label: ['L', 'M', 'X', 'J', 'V', 'S', 'D'][index], count: (state?.sessions ?? []).filter((session) => session.date === key).length, future: date > today, today: index === (today.getDay() + 6) % 7 };
+    });
+  });
+  const homeWeekSessions = $derived(homeWeek.reduce((total, day) => total + day.count, 0));
+  const homeWeekPeak = $derived(Math.max(1, ...homeWeek.map((day) => day.count)));
+  const nextRoutineDuration = $derived(nextRoutineDay ? estimateWorkoutDuration(nextRoutineDay.ex, state?.profile ?? {}) : { min: 0, max: 0 });
   const nextRoutineDay = $derived.by(() => {
     const days = state?.routine?.days ?? [];
     if (!days.length) return null;
@@ -192,7 +202,7 @@
       saveProfileDraft();
       return;
     }
-    const routine = returningToApp ? state.routine : generateRoutine({ days: profileDraft.days, focus: profileDraft.focus, muscles: profileDraft.muscles, equipment: profileDraft.equipment, level: profileDraft.exp, goal: profileDraft.goal, sessionMinutes: profileDraft.sessionMinutes, cardio: profileDraft.cardio, variety: profileDraft.variety, focusByDay: profileDraft.focusByDay, replacementByDay: profileDraft.replacementByDay, orderByDay: profileDraft.orderByDay });
+    const routine = returningToApp ? state.routine : profileDraft.routineDraft ?? generateRoutine({ days: profileDraft.days, focus: profileDraft.focus, muscles: profileDraft.muscles, equipment: profileDraft.equipment, level: profileDraft.exp, goal: profileDraft.goal, sessionMinutes: profileDraft.sessionMinutes, cardio: profileDraft.cardio, variety: profileDraft.variety, focusByDay: profileDraft.focusByDay, replacementByDay: profileDraft.replacementByDay, orderByDay: profileDraft.orderByDay });
     const next = { ...state, setupComplete: true, profile, routine };
     const result = repository.save(next);
     if (!result.ok) { profileError = 'No se pudo guardar. Libera espacio o exporta el respaldo actual.'; return; }
@@ -213,21 +223,26 @@
     return true;
   }
 
-  function updateAvailableDays(event) {
-    const days = Number(event.currentTarget.value);
+  function updateAvailableDays(value) {
+    const days = Number(value);
     const focusAuto = profileDraft.focusAuto;
     const focus = focusAuto ? (days === 2 || days === 4 ? 'upperLower' : days >= 5 ? 'pushPull' : 'balanced') : profileDraft.focus;
-    profileDraft = { ...profileDraft, days, focus, focusAuto };
+    profileDraft = { ...profileDraft, days, focus, focusAuto, routineDraft: null };
     saveProfileDraft();
   }
 
-  function updateExperience(event) {
-    profileDraft = { ...profileDraft, exp: event.currentTarget.value, variety: (profileDraft.variety || 0) + 1 };
+  function updateExperience(exp) {
+    profileDraft = { ...profileDraft, exp, variety: (profileDraft.variety || 0) + 1, routineDraft: null };
     saveProfileDraft();
   }
 
   function updateFocus(value) {
     profileDraft = { ...profileDraft, ...value };
+    saveProfileDraft();
+  }
+
+  function saveOnboardingRoutine(routine) {
+    profileDraft = { ...profileDraft, routineDraft: routine };
     saveProfileDraft();
   }
 
@@ -430,16 +445,24 @@
       {#if !state?.setupComplete}
         <SurfaceCard title="Tu punto de partida" subtitle="Configura tus datos y días de entrenamiento para crear una rutina."><button type="button" onclick={openBodyData}>Configurar perfil</button></SurfaceCard>
       {:else}
-        {#if activeWorkout}<SurfaceCard title="Sesión en curso" subtitle={activeWorkout.dayName}><p>Tu borrador está guardado en este dispositivo y listo para continuar.</p><button type="button" onclick={() => { selectedTab = 'train'; trainingSection = 'registrar'; }}>Continuar sesión</button></SurfaceCard>{/if}
-        <SurfaceCard title="Próximo entrenamiento" subtitle={state.routine.name}>
-          {#if nextRoutineDay}
-            <h2>{nextRoutineDay.name}</h2><p>{nextRoutineDay.ex.length} ejercicios</p>
-            <button type="button" onclick={() => startDay(nextRoutineDay)}>Registrar este día</button>
-          {:else}<p class="muted">Crea un día en Entrenar para empezar.</p><button type="button" onclick={() => { selectedTab = 'train'; trainingSection = 'rutina'; }}>Crear rutina</button>{/if}
-        </SurfaceCard>
-        {#if dashboardScore && dashboardAnalysis?.exercises.length}<SurfaceCard title="Equilibrio de tu rutina"><div class="dashboard-score"><strong>{dashboardScore.total}<small>/100</small></strong><span>Puntuación orientativa</span></div><p>{dashboardObservation}</p><button type="button" class="secondary" onclick={() => navigateTo('body', 'consejos')}>Ver análisis y mejoras</button></SurfaceCard>{/if}
-        <SurfaceCard title="Esta semana"><p>{state.sessions.filter((session) => session.date >= (() => { const now = new Date(); const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)); return `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`; })()).length} sesiones registradas desde el lunes.</p><button type="button" class="secondary" onclick={() => { selectedTab = 'progress'; progressSection = 'resumen'; }}>Ver progreso</button></SurfaceCard>
-        {#if recentSession}<SurfaceCard title="Última sesión"><p>{recentSession.dayName || 'Sesión libre'} · {recentSession.date}</p></SurfaceCard>{/if}
+        <div class="home-dashboard">
+          {#if activeWorkout}<section class="home-resume"><div><p class="eyebrow">SESIÓN SIN TERMINAR</p><strong>{activeWorkout.dayName}</strong><span>El borrador sigue guardado en este dispositivo.</span></div><button type="button" onclick={() => { selectedTab = 'train'; trainingSection = 'registrar'; }}>Continuar</button></section>{/if}
+          <section class="home-next">
+            <p class="eyebrow">SIGUIENTE EN TU RUTINA</p>
+            {#if nextRoutineDay}
+              <div class="home-next-heading"><h2>{nextRoutineDay.name}</h2><span>{nextRoutineDuration.max ? `${nextRoutineDuration.min}–${nextRoutineDuration.max} min aprox.` : 'Tiempo variable'}</span></div>
+              <p>{nextRoutineDay.ex.length} {nextRoutineDay.ex.length === 1 ? 'ejercicio' : 'ejercicios'} · {state.routine.name || 'Mi rutina'}</p>
+              <div class="home-actions"><button type="button" onclick={() => startDay(nextRoutineDay)}>Registrar este día</button><button type="button" class="secondary" onclick={() => navigateTo('train', 'rutina')}>Ver rutina</button></div>
+            {:else}<h2>Tu rutina está lista para empezar</h2><p>Añade un día de entrenamiento cuando quieras.</p><button type="button" onclick={() => navigateTo('train', 'rutina')}>Crear rutina</button>{/if}
+          </section>
+          <section class="home-week">
+            <div class="home-week-heading"><div><p class="eyebrow">LUNES A DOMINGO</p><h2>Tu semana</h2></div><strong>{homeWeekSessions}<small> {homeWeekSessions === 1 ? 'sesión' : 'sesiones'}</small></strong></div>
+            <div class="home-week-chart" role="img" aria-label={`${homeWeekSessions} ${homeWeekSessions === 1 ? 'sesión registrada' : 'sesiones registradas'} esta semana`}>
+              {#each homeWeek as day}<div class:home-week-today={day.today} class:home-week-future={day.future} class:home-week-active={day.count > 0}><span style={`--bar-fill:${day.count ? Math.max(18, day.count / homeWeekPeak * 100) : 0}%`}></span><small>{day.label}</small></div>{/each}
+            </div>
+            <button type="button" class="text-button home-progress-link" onclick={() => navigateTo('progress', 'actividad')}>Ver actividad <span aria-hidden="true">›</span></button>
+          </section>
+        </div>
       {/if}
     {:else if selectedTab === 'train'}
       <p class="eyebrow">ENTRENAR</p><h1>{trainingSection === 'rutina' ? 'Rutinas' : 'Registrar'}</h1>
@@ -451,7 +474,7 @@
         </SurfaceCard>
       {:else if activeWorkout}
         <SurfaceCard title={activeWorkout.dayName} subtitle="Registra las series y los intervalos que completaste.">
-          {#key activeWorkout.id}<SessionRecorder session={activeWorkout} custom={state?.custom ?? []} onSave={saveSession} onDraftChange={saveSessionDraft} onCancel={leaveSessionDraft} onDiscard={discardSessionDraft} />{/key}
+          {#key activeWorkout.id}<SessionRecorder session={activeWorkout} custom={state?.custom ?? []} sessions={state?.sessions ?? []} onSave={saveSession} onDraftChange={saveSessionDraft} onCancel={leaveSessionDraft} onDiscard={discardSessionDraft} />{/key}
           {#if message}<p class="feedback" role="status">{message}</p>{/if}
         </SurfaceCard>
       {:else}
@@ -478,16 +501,15 @@
       {:else}
         {#if !onboardingActive}<p class="lead">Actualiza tus datos de perfil. Se guardan solo en este dispositivo.</p>{/if}
         <SurfaceCard title={onboardingActive ? setupStep === 1 ? 'Tu entrenamiento' : '' : 'Preferencias de entrenamiento'}>
-          <form class="profile-form" onsubmit={saveProfile} oninput={saveProfileDraft} onchange={saveProfileDraft}>
+          <form class="profile-form" class:profile-grid={onboardingActive && setupStep === 1} onsubmit={saveProfile} oninput={saveProfileDraft} onchange={saveProfileDraft}>
             {#if !state?.setupComplete && setupStep === 2}
-              <RoutinePreferences value={profileDraft} onChange={updateFocus} />
+              <RoutinePreferences value={profileDraft} onChange={updateFocus} onSaveCustom={saveCustomExercise} custom={state?.custom ?? []} />
             {:else}
-              <label>Días por semana<select value={profileDraft.days} onchange={updateAvailableDays}>{#each [1, 2, 3, 4, 5, 6, 7] as days}<option value={days}>{days} {days === 1 ? 'día' : 'días'}</option>{/each}</select></label>
-              <label>Experiencia<select value={profileDraft.exp} onchange={updateExperience}><option value="principiante">Principiante</option><option value="intermedio">Intermedio</option><option value="avanzado">Avanzado</option></select></label>
-              <label>Objetivo<select bind:value={profileDraft.goal}><option value="hipertrofia">Ganar músculo</option><option value="fuerza">Mejorar fuerza</option><option value="perdida">Reducir peso</option><option value="recomposicion">Mejorar composición corporal</option></select></label>
-              <label>Actividad fuera del gimnasio<select bind:value={profileDraft.activity}><option value="">Sin indicar</option><option value="sedentario">Sedentaria</option><option value="ligero">Ligera</option><option value="moderado">Moderada</option><option value="alto">Alta</option></select></label>
-              <label>Calidad del descanso<select bind:value={profileDraft.sleep}><option value="">Sin indicar</option><option value="mala">Mala</option><option value="regular">Regular</option><option value="buena">Buena</option></select></label>
-              <label>Tiempo disponible por sesión · opcional<select bind:value={profileDraft.sessionMinutes}><option value="">Sin preferencia</option>{#each [30, 45, 60, 75, 90, 120] as minutes}<option value={minutes}>{formatAvailableMinutes(minutes)}</option>{/each}</select><small class="field-hint">Ajusta la propuesta inicial y ayuda a que las recomendaciones respeten el tiempo que tienes.</small></label>
+              <SelectSheet label="Días por semana" value={profileDraft.days} options={[1, 2, 3, 4, 5, 6, 7].map((days) => ({ value: days, label: `${days} ${days === 1 ? 'día' : 'días'}` }))} onselect={updateAvailableDays} />
+              <SelectSheet label="Experiencia" value={profileDraft.exp} options={[{ value: 'principiante', label: 'Principiante' }, { value: 'intermedio', label: 'Intermedio' }, { value: 'avanzado', label: 'Avanzado' }]} onselect={updateExperience} />
+              <SelectSheet label="Objetivo" bind:value={profileDraft.goal} options={[{ value: 'hipertrofia', label: 'Ganar músculo' }, { value: 'fuerza', label: 'Mejorar fuerza' }, { value: 'perdida', label: 'Reducir peso' }, { value: 'recomposicion', label: 'Mejorar composición corporal' }]} onselect={saveProfileDraft} />
+              <SelectSheet label="Tiempo por sesión · opcional" bind:value={profileDraft.sessionMinutes} options={[{ value: '', label: 'Sin preferencia' }, ...[30, 45, 60, 75, 90, 120].map((minutes) => ({ value: minutes, label: formatAvailableMinutes(minutes) }))]} onselect={saveProfileDraft} />
+              <details class="profile-optional"><summary>Personalizar con más contexto</summary><p class="muted">Estos datos afinan las sugerencias, pero puedes dejarlos sin indicar.</p><div class="profile-grid"><SelectSheet label="Actividad fuera del gimnasio" bind:value={profileDraft.activity} options={[{ value: '', label: 'Sin indicar' }, { value: 'sedentario', label: 'Sedentaria' }, { value: 'ligero', label: 'Ligera' }, { value: 'moderado', label: 'Moderada' }, { value: 'alto', label: 'Alta' }]} onselect={saveProfileDraft} /><SelectSheet label="Calidad del descanso" bind:value={profileDraft.sleep} options={[{ value: '', label: 'Sin indicar' }, { value: 'mala', label: 'Baja' }, { value: 'regular', label: 'Regular' }, { value: 'buena', label: 'Buena' }]} onselect={saveProfileDraft} /></div></details>
             {/if}
             {#if profileError}<p class="form-error" role="alert">{profileError}</p>{/if}
           {#if !state?.setupComplete && setupStep === 2}<div class="routine-actions onboarding-actions"><button type="button" class="secondary" onclick={() => { setupStep = 1; profileError = ''; }}>Volver a mis datos</button><button type="submit">Crear mi rutina</button></div>{:else}<button type="submit">{onboardingActive ? 'Continuar: elegir rutina' : 'Guardar cambios'}</button>{/if}
