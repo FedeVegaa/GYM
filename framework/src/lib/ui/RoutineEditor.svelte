@@ -21,6 +21,7 @@
   let routineName = $state('');
   let activeDetail = $state(null);
   let activeEditorUid = $state('');
+  let confirmRemoveDayId = $state('');
   let draggedDayId = $state('');
   let dayPressTimer;
   let dayPressActive = $state(false);
@@ -270,6 +271,7 @@
   function removeDay(dayId) {
     const days = routine.days.filter((day) => day.id !== dayId);
     save({ ...routine, days });
+    confirmRemoveDayId = '';
     activeDayId = days[0]?.id ?? '';
   }
 
@@ -368,9 +370,13 @@
   </div>
   {#if activeDay}
     <div id="routine-day-panel" role="tabpanel" aria-labelledby={`routine-day-${activeDay.id}`} tabindex="0">
-    <div class="routine-day-heading">
-    <label class="day-name">Nombre del día<input value={activeDay.name} maxlength="40" oninput={(event) => renameDay(activeDay.id, event.currentTarget.value)} /></label>
-      <button type="button" class="quiet-button" onclick={() => removeDay(activeDay.id)} aria-label={`Eliminar ${activeDay.name}`}>Eliminar día</button>
+    <div class="routine-day-heading" class:confirming-day-delete={confirmRemoveDayId === activeDay.id}>
+      <label class="day-name">Nombre del día<input value={activeDay.name} maxlength="40" oninput={(event) => renameDay(activeDay.id, event.currentTarget.value)} /></label>
+      {#if confirmRemoveDayId === activeDay.id}
+        <div class="day-delete-confirm" role="group" aria-label={`Confirmar eliminación de ${activeDay.name}`}><span>¿Eliminar día?</span><button type="button" class="quiet-button" onclick={() => confirmRemoveDayId = ''}>Cancelar</button><button type="button" class="remove-link" onclick={() => removeDay(activeDay.id)}>Eliminar</button></div>
+      {:else}
+        <button type="button" class="quiet-button" onclick={() => confirmRemoveDayId = activeDay.id} aria-label={`Eliminar ${activeDay.name}`}>Eliminar día</button>
+      {/if}
     </div>
     {#if activeDay.ex.length === 0}
       <p class="muted">Este día aún no tiene ejercicios.</p>
